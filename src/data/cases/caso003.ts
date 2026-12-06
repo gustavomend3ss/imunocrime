@@ -12,7 +12,7 @@ export const caso003: CaseData = {
   theme: 'Imunidade induzida e vacinas',
   patient: 'Aurora, Estrela e Fortuna, bovinos',
   location: 'Fazenda Horizonte',
-  parMs: 9 * 60_000,
+  parMs: 8 * 60_000,
   cover: A.animals.fortuna,
   synopsis:
     'Há diferenças de infestação entre três bovinos com históricos distintos de exposição e vacinação. A missão é interpretar os registros e reconstruir o mecanismo da vacina baseada no antígeno Bm86.',

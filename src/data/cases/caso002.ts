@@ -11,7 +11,7 @@ export const caso002: CaseData = {
   theme: 'Hipersensibilidade',
   patient: 'Luna, cadela',
   location: 'Clínica Veterinária',
-  parMs: 7 * 60_000,
+  parMs: 6 * 60_000,
   cover: A.animals.luna,
   synopsis:
     'Luna apresenta coceira intensa, vermelhidão, perda de pelos e lesões lombares, embora poucas pulgas sejam encontradas no exame. O jogador precisa explicar a aparente desproporção.',

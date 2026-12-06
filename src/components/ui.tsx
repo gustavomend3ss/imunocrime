@@ -65,7 +65,9 @@ export function Sheet({ open, onClose, title, label, children, footer, dismissib
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    const t = window.setTimeout(() => ref.current?.querySelector<HTMLElement>('[data-autofocus], button')?.focus({ preventScroll: true }), 60);
+    // Foco inicial: um botão marcado com data-autofocus ou a própria janela. Nunca a primeira
+    // alternativa de uma pergunta (isso a destacaria antes da resposta).
+    const t = window.setTimeout(() => (ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current)?.focus({ preventScroll: true }), 60);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && dismissible && onClose();
     document.addEventListener('keydown', onKey);
     document.body.classList.add('no-scroll');
@@ -93,12 +95,13 @@ export function Sheet({ open, onClose, title, label, children, footer, dismissib
             role="dialog"
             aria-modal="true"
             aria-labelledby={id}
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
             initial={{ y: 48, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 48, opacity: 0 }}
             transition={{ type: 'spring', damping: 28, stiffness: 330 }}
-            className={`flex max-h-[92dvh] w-full ${wide ? 'max-w-[640px]' : 'max-w-[500px]'} flex-col rounded-t-[18px] sm:rounded-[14px] ${
+            className={`flex max-h-[92dvh] w-full outline-none ${wide ? 'max-w-[640px]' : 'max-w-[500px]'} flex-col rounded-t-[18px] sm:rounded-[14px] ${
               paper ? 'bg-papel text-tinta' : 'bg-floresta text-papel ring-1 ring-papel/10'
             } shadow-folha`}
             style={{ paddingBottom: 'var(--safe-bottom)' }}

@@ -9,6 +9,11 @@ import { RATIO } from '../src/data/ratios';
 import { createStore, memoryKV, KEYS } from '../src/services/storage';
 import type { CaseProgress, RankingEntry } from '../src/types/game';
 import {
+  evidenceCounts,
+  evidenceState,
+  guide,
+  missingRequirements,
+  BLITZ_SECONDS,
   answerBlitz,
   answerLaudo,
   answerVerdict,
@@ -97,16 +102,16 @@ describe('combo e laudos', () => {
     expect(r.progress.streak).toBe(3);
     expect(r.progress.laudos[e.id]).toEqual({ picks: [e.laudo.answer], correct: true, done: true });
   });
-  it('erro custa 40, zera o combo; acerto na segunda vale 30 sem combo', () => {
+  it('erro custa 40, zera o combo; acerto na segunda tentativa não pontua', () => {
     const e = c1.evidence[0];
     let r = answerLaudo(prog({ streak: 3 }), e, wrongOf(e.laudo.answer, 3));
     expect(r.pts).toBe(-40);
     expect(r.progress.streak).toBe(0);
     expect(r.done).toBe(false);
     r = answerLaudo(r.progress, e, e.laudo.answer);
-    expect(r.pts).toBe(30);
+    expect(r.pts).toBe(0);
     expect(r.progress.streak).toBe(0);
-    expect(caseScore(r.progress)).toBe(0); // −40 + 30 → piso zero
+    expect(caseScore(r.progress)).toBe(0); // −40 + 0 → piso zero
     expect(r.progress.hits).toBe(1);
     expect(r.progress.misses).toBe(1);
   });
@@ -378,5 +383,78 @@ describe('integridade do conteúdo', () => {
   it('todas as imagens referenciadas existem em public/', () => {
     const missing = allImages().filter((src) => !existsSync(resolve(__dirname, '../public', src.replace(/^\//, ''))));
     expect(missing).toEqual([]);
+  });
+});
+
+describe('orientação gratuita (regressão: jogador perdido no cenário)', () => {
+  const c3 = getCase('caso-003');
+  it('nunca custa pontos e nunca fala de ciência: só aponta o lugar', () => {
+    const p = prog({ ledger: [{ kind: 'pista', pts: 100 }] });
+    const g = guide(c1, p, 'curral');
+    expect(g.action.kind).toBe('pin');
+    expect(caseScore(p)).toBe(100);
+    // o texto é o rótulo do alfinete, não o conteúdo da pista
+    c1.evidence.forEach((e) => expect(g.text).not.toContain(e.text));
+  });
+  it('laudo pendente vem antes de qualquer outra orientação', () => {
+    const p = collectEvidence(prog(), 'E01');
+    expect(guide(c1, p, 'curral').action).toEqual({ kind: 'laudo', evidence: 'E01' });
+  });
+  it('sem alfinetes na cena atual, aponta o painel de análise', () => {
+    let p = prog();
+    for (const id of ['E01', 'E05']) {
+      const e = c1.evidence.find((x) => x.id === id)!;
+      p = answerLaudo(collectEvidence(p, id), e, e.laudo.answer).progress;
+    }
+    // E02 (cenário) já está liberada → primeiro o cenário
+    expect(guide(c1, p, 'curral').action).toMatchObject({ kind: 'pin', evidence: 'E02' });
+    const e2 = c1.evidence.find((x) => x.id === 'E02')!;
+    p = answerLaudo(collectEvidence(p, 'E02'), e2, e2.laudo.answer).progress;
+    expect(guide(c1, p, 'curral').action).toMatchObject({ kind: 'panel', evidence: 'E03' });
+  });
+  it('Caso 003: depois da carteira (E03) aponta a área liberada do laboratório', () => {
+    let p = prog();
+    const ids = ['E01', 'E02', 'E03', 'E04'];
+    for (const id of ids) {
+      const e = c3.evidence.find((x) => x.id === id)!;
+      p = answerLaudo(collectEvidence(p, id), e, e.laudo.answer).progress;
+    }
+    expect(guide(c3, p, 'curral').action).toEqual({ kind: 'scene', scene: 'laboratorio' });
+    expect(guide(c3, p, 'laboratorio').action).toMatchObject({ kind: 'pin', evidence: 'E05' });
+  });
+  it('seguir só a orientação conclui os três casos (nenhuma pista fica inalcançável)', () => {
+    CASES.forEach((c) => {
+      let p = prog();
+      let scene = c.scenes[0].id;
+      for (let step = 0; step < 60; step++) {
+        const g = guide(c, p, scene);
+        if (g.action.kind === 'analysis') break;
+        if (g.action.kind === 'scene') scene = g.action.scene;
+        else {
+          const id = g.action.evidence;
+          const e = c.evidence.find((x) => x.id === id)!;
+          if (g.action.kind !== 'laudo') p = collectEvidence(p, id);
+          p = answerLaudo(p, e, e.laudo.answer).progress;
+        }
+      }
+      expect(investigationDone(c, p), c.id).toBe(true);
+    });
+  });
+  it('contadores e dependências das pistas', () => {
+    const p = prog({ evidence: ['E01'] });
+    expect(evidenceCounts(c1, p)).toEqual({ registrada: 1, disponivel: 3, bloqueada: 1 });
+    const e4 = c1.evidence.find((x) => x.id === 'E04')!;
+    expect(evidenceState(e4, p.evidence)).toBe('bloqueada');
+    expect(missingRequirements(e4, p.evidence)).toEqual(['E03']);
+  });
+});
+
+describe('dificuldade da versão 3.1', () => {
+  it('rodada relâmpago de 45 s e tempos de referência de 4, 6 e 8 minutos', () => {
+    expect(BLITZ_SECONDS).toBe(45);
+    expect(CASES.map((c) => c.parMs / 60_000)).toEqual([4, 6, 8]);
+  });
+  it('a pontuação máxima não mudou (o limite do servidor continua válido)', () => {
+    expect(CASES.map(maxScore)).toEqual([2100, 2340, 2580]);
   });
 });

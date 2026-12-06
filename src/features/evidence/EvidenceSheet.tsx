@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Archive, Check, Microscope } from 'lucide-react';
+import { Archive, Check, Lock, Microscope, Search } from 'lucide-react';
 import { CHARACTERS } from '../../data/characters';
 import { audio } from '../../services/audio';
 import type { CaseProgress, Evidence } from '../../types/game';
@@ -54,12 +54,18 @@ export function EvidenceSheet({ evidence, progress, seed, initialTab, onCollect,
   const [fresh, setFresh] = useState(false);
   const [animated, setAnimated] = useState(false);
   const [last, setLast] = useState<LastOutcome | null>(null);
+  const [lensFound, setLensFound] = useState(false);
+  const [relook, setRelook] = useState(false);
+  // aberta já com o laudo respondido = revisão (nada muda a pontuação)
+  const [review] = useState(() => !!evidence && progress.evidence.includes(evidence.id) && !!progress.laudos[evidence.id]?.done);
 
   useEffect(() => {
     setTab(initialTab);
     setFresh(false);
     setAnimated(false);
     setLast(null);
+    setLensFound(false);
+    setRelook(false);
   }, [evidence?.id, initialTab]);
 
   useEffect(() => {
@@ -91,13 +97,34 @@ export function EvidenceSheet({ evidence, progress, seed, initialTab, onCollect,
   const it = evidence.interaction;
   let body: JSX.Element;
 
-  if (collected) {
+  if (collected && relook && it.kind === 'lens') {
+    // revisão da lupa: pode examinar de novo, sem registrar nem pontuar
+    body = (
+      <div className="flex flex-col gap-3 rounded-[12px] bg-floresta p-3 text-papel">
+        <LensInspector image={it.image} imageAlt={it.imageAlt} marker={it.marker} target={it.target} instruction={it.instruction} alreadyFound />
+        <Button variant="papel" onClick={() => setRelook(false)}>
+          Voltar ao registro da pista
+        </Button>
+      </div>
+    );
+  } else if (collected) {
     body = (
       <div className="flex flex-col gap-4">
+        {laudoPending && (
+          <p className="flex items-start gap-2 rounded-[8px] bg-lamina/15 px-3 py-2 text-sm text-tinta" data-pending>
+            <Lock size={16} className="mt-0.5 shrink-0 text-lamina" aria-hidden="true" />
+            Responda o laudo para continuar. O cenário e as outras pistas ficam bloqueados até lá.
+          </p>
+        )}
         <EvidencePhoto evidence={evidence} fresh={fresh} />
+        {it.kind === 'lens' && (
+          <button type="button" onClick={() => setRelook(true)} className="flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-tinta/25 text-sm font-bold text-tinta">
+            <Search size={16} aria-hidden="true" /> Examinar de novo com a lupa
+          </button>
+        )}
         <div className="border-t border-dashed border-tinta/25 pt-4">
           <p className="typed mb-2 text-lamina">Laudo da pista {evidence.id}</p>
-          <QuestionCard question={evidence.laudo} record={rec} seed={`${seed}:${evidence.id}`} onPick={pick} last={last} />
+          <QuestionCard question={evidence.laudo} record={rec} seed={`${seed}:${evidence.id}`} onPick={pick} last={last} review={review} />
         </div>
       </div>
     );
@@ -109,7 +136,24 @@ export function EvidenceSheet({ evidence, progress, seed, initialTab, onCollect,
       </>
     );
   } else if (it.kind === 'lens') {
-    body = <LensInspector image={it.image} imageAlt={it.imageAlt} marker={it.marker} target={it.target} instruction={it.instruction} onFound={collect} />;
+    body = (
+      <div className="flex flex-col gap-3">
+        <LensInspector
+          image={it.image}
+          imageAlt={it.imageAlt}
+          marker={it.marker}
+          target={it.target}
+          instruction={it.instruction}
+          onFound={() => {
+            audio.play('exame');
+            setLensFound(true);
+          }}
+        />
+        <Button icon={<Archive size={20} />} onClick={collect} disabled={!lensFound} sound={null}>
+          {lensFound ? 'Registrar evidência' : 'Encontre o parasito para registrar'}
+        </Button>
+      </div>
+    );
   } else if (it.kind === 'inspect') {
     body = (
       <div className="flex flex-col gap-3">
@@ -222,12 +266,12 @@ export function EvidenceSheet({ evidence, progress, seed, initialTab, onCollect,
       onClose={onClose}
       dismissible={!laudoPending}
       tone={collected ? 'papel' : 'mesa'}
-      label={collected ? `Pista ${evidence.id}` : 'Investigação'}
+      label={collected ? (review ? `Pista ${evidence.id} · revisão` : `Pista ${evidence.id}`) : 'Investigação'}
       title={title}
       footer={
-        collected && rec?.done ? (
+        collected && rec?.done && !relook ? (
           <Button block onClick={onClose} data-autofocus>
-            Arquivar no dossiê
+            {review ? 'Voltar à investigação' : 'Continuar investigação'}
           </Button>
         ) : undefined
       }

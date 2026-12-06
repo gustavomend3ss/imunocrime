@@ -9,7 +9,7 @@ import { useNow } from '../hooks/useNow';
 import { SubmitStatus } from '../features/ranking/SubmitStatus';
 import { answerBlitz, BLITZ_SECONDS, blitzMax, blitzMult, PTS, seededShuffle } from '../utils/rules';
 
-/** Rodada relâmpago: 60 s de verdadeiro ou falso sobre os três casos. */
+/** Rodada relâmpago: BLITZ_SECONDS segundos de verdadeiro ou falso sobre os três casos. */
 export function Blitz() {
   const { session, updateBlitz, finishBlitz, go, sfx, track } = useGame();
   const b = session!.blitz;

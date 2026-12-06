@@ -7,3 +7,5 @@ dist
 .DS_Store
 .vercel
 *.tsbuildinfo
+tests/e2e/cases.json
+e2e-capturas/

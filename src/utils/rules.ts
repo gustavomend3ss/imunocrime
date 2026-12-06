@@ -16,7 +16,7 @@ import type {
 export const PTS = {
   pista: 40,
   laudo: 100, // acerto de primeira (multiplicado pelo combo)
-  laudoSegunda: 30, // acerto na segunda tentativa (sem combo)
+  laudoSegunda: 0, // acerto na segunda tentativa: não pontua (só libera a explicação)
   laudoErro: -40,
   dica: -100,
   quadro: 250, // sequência montada
@@ -28,7 +28,7 @@ export const PTS = {
   blitzErro: -30,
 } as const;
 
-export const BLITZ_SECONDS = 60;
+export const BLITZ_SECONDS = 45;
 
 /** Multiplicador do combo: +0,25 por acerto seguido, até ×2. */
 export const comboMult = (streak: number) => Math.min(2, 1 + 0.25 * Math.max(0, streak));
@@ -313,6 +313,66 @@ export function sessionTotals(s: Session, now: number): Totals {
 }
 
 // ---------------------------------------------------------------- dicas
+// ---------------------------------------------------------------- orientação gratuita
+export type EvidenceState = 'registrada' | 'disponivel' | 'bloqueada';
+
+export function evidenceState(e: Evidence, collected: string[]): EvidenceState {
+  if (collected.includes(e.id)) return 'registrada';
+  return isAvailable(e, collected) ? 'disponivel' : 'bloqueada';
+}
+
+export function evidenceCounts(c: CaseData, p: CaseProgress) {
+  const n = { registrada: 0, disponivel: 0, bloqueada: 0 };
+  c.evidence.forEach((e) => n[evidenceState(e, p.evidence)]++);
+  return n;
+}
+
+/** Pistas que ainda faltam para liberar uma pista bloqueada. */
+export function missingRequirements(e: Evidence, collected: string[]): string[] {
+  return e.requires.filter((r) => !collected.includes(r));
+}
+
+export function sceneUnlocked(c: CaseData, sceneId: string, collected: string[]): boolean {
+  const s = c.scenes.find((x) => x.id === sceneId);
+  return !!s && (!s.unlockAfter || collected.includes(s.unlockAfter));
+}
+
+export type GuideAction =
+  | { kind: 'laudo'; evidence: string }
+  | { kind: 'pin'; evidence: string; scene: string }
+  | { kind: 'panel'; evidence: string }
+  | { kind: 'scene'; scene: string }
+  | { kind: 'analysis' };
+
+export interface Guide {
+  text: string;
+  button: string;
+  action: GuideAction;
+}
+
+/**
+ * Orientação de navegação (gratuita): diz ONDE continuar, nunca o que a pista significa.
+ * Ordem: laudo pendente → alfinete da cena atual → painel de análise → outra área liberada → análise.
+ */
+export function guide(c: CaseData, p: CaseProgress, currentScene: string): Guide {
+  const pend = pendingLaudo(c, p);
+  if (pend) return { text: `Responda o laudo da pista ${pend.id} para continuar a investigação.`, button: 'Abrir o laudo', action: { kind: 'laudo', evidence: pend.id } };
+  const open = c.evidence.filter((e) => evidenceState(e, p.evidence) === 'disponivel');
+  const here = open.find((e) => e.hotspots.some((h) => h.sceneId === currentScene && sceneUnlocked(c, h.sceneId, p.evidence)));
+  if (here) {
+    const h = here.hotspots.find((x) => x.sceneId === currentScene)!;
+    return { text: `Toque no alfinete “${h.label}”.`, button: 'Mostrar onde fica', action: { kind: 'pin', evidence: here.id, scene: currentScene } };
+  }
+  const panel = open.find((e) => e.panel);
+  if (panel) return { text: `Há uma pista no painel de análise: “${panel.panel!.label}”.`, button: 'Ir ao painel', action: { kind: 'panel', evidence: panel.id } };
+  const elsewhere = open.find((e) => e.hotspots.some((h) => sceneUnlocked(c, h.sceneId, p.evidence)));
+  if (elsewhere) {
+    const sc = c.scenes.find((s) => elsewhere.hotspots.some((h) => h.sceneId === s.id && sceneUnlocked(c, s.id, p.evidence)))!;
+    return { text: `Uma área foi liberada: ${sc.name}. Há pistas lá.`, button: `Ir para ${sc.name.toLowerCase()}`, action: { kind: 'scene', scene: sc.id } };
+  }
+  return { text: 'Todas as pistas foram registradas. Siga para a análise do caso.', button: 'Ir para a análise', action: { kind: 'analysis' } };
+}
+
 export type HintResult = { text: string; target?: string };
 
 export function nextHint(c: CaseData, p: CaseProgress, phase: 'investigacao' | 'quadro'): HintResult {

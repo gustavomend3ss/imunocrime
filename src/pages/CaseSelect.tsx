@@ -6,7 +6,7 @@ import { CASES } from '../data/cases';
 import { BLITZ } from '../data/blitz';
 import { AudioSettings } from '../components/AudioSettings';
 import { BackButton, Button, Difficulty } from '../components/ui';
-import { blitzMax, caseScore, elapsedMs, formatMMSS, grade, maxScore, sessionTotals } from '../utils/rules';
+import { BLITZ_SECONDS, blitzMax, caseScore, elapsedMs, formatMMSS, grade, maxScore, sessionTotals } from '../utils/rules';
 
 export function CaseSelect() {
   const { go, session, track, sfx } = useGame();
@@ -106,7 +106,7 @@ export function CaseSelect() {
           <h2 className="h-section">Rodada relâmpago</h2>
         </div>
         <p className="mt-1 text-sm leading-snug">
-          {BLITZ.length} afirmações, 60 segundos, verdadeiro ou falso. Vale até {blitzMax(BLITZ.length)} pontos extras.
+          {BLITZ.length} afirmações, {BLITZ_SECONDS} segundos, verdadeiro ou falso. Vale até {blitzMax(BLITZ.length)} pontos extras.
           {!blitzOpen && ' Libera depois dos três casos.'}
         </p>
         {blitzOpen && (

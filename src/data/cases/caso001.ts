@@ -12,7 +12,7 @@ export const caso001: CaseData = {
   theme: 'Imunidade natural',
   patient: 'Bento, bovino',
   location: 'Fazenda Boa Esperança',
-  parMs: 5 * 60_000,
+  parMs: 4 * 60_000,
   cover: A.animals.bento,
   synopsis:
     'Bento apresenta carrapatos aderidos à pele e pequenas regiões de irritação. O desafio é descobrir como o organismo percebe a agressão e inicia uma resposta de defesa.',

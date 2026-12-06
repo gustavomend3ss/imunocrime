@@ -20,14 +20,25 @@ interface Props {
   last?: LastOutcome | null;
   /** Rótulos dos carimbos. */
   stamps?: { ok: string; bad: string };
+  /** Revisão de uma resposta já registrada (nada pode ser alterado). */
+  review?: boolean;
 }
+
+/**
+ * Estilo de alternativa ainda não respondida. É IGUAL para todas as alternativas: nenhuma cor,
+ * borda, sombra ou ícone pode denunciar a correta. O realce de passar o mouse só existe em
+ * aparelhos com mouse; no celular o navegador "prende" o :hover no ponto do último toque, e isso
+ * chegou a destacar uma alternativa antes da resposta (relato da homologação).
+ */
+export const NEUTRAL_OPTION =
+  'border-tinta/20 bg-white/60 text-tinta [@media(hover:hover)]:hover:border-tinta/45 active:bg-tinta/5';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 const fmtMult = (m: number) => `×${m.toLocaleString('pt-BR', { minimumFractionDigits: m % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 /** Pergunta de laudo ou veredito, com carimbo de resultado e explicação. */
-export function QuestionCard({ question, record, seed, onPick, last, stamps = { ok: 'Confirmado', bad: 'Refutado' } }: Props) {
+export function QuestionCard({ question, record, seed, onPick, last, stamps = { ok: 'Confirmado', bad: 'Refutado' }, review = false }: Props) {
   const order = useMemo(() => seededShuffle(question.options.map((_, i) => i), seed), [question, seed]);
   const picks = record?.picks ?? [];
   const done = !!record?.done;
@@ -35,6 +46,11 @@ export function QuestionCard({ question, record, seed, onPick, last, stamps = { 
 
   return (
     <div className="flex flex-col gap-3">
+      {review && (
+        <p className="rounded-[8px] bg-tinta/10 px-3 py-2 text-sm text-tinta/80" data-review>
+          <strong>Modo revisão.</strong> Esta resposta já foi registrada e não muda mais a pontuação.
+        </p>
+      )}
       <p className="h-section text-lg leading-snug">{question.prompt}</p>
       <ol className="flex flex-col gap-2">
         {order.map((orig, k) => {
@@ -48,7 +64,8 @@ export function QuestionCard({ question, record, seed, onPick, last, stamps = { 
               <motion.button
                 type="button"
                 disabled={disabled}
-                onClick={() => onPick(orig)}
+                onClick={() => !disabled && !review && onPick(orig)}
+                data-option={k}
                 animate={wrong && picks[picks.length - 1] === orig ? { x: [0, -6, 6, -3, 3, 0] } : {}}
                 transition={{ duration: 0.35 }}
                 className={`flex min-h-[52px] w-full items-start gap-3 rounded-[10px] border-[1.5px] px-3 py-2.5 text-left text-base leading-snug transition ${
@@ -58,7 +75,7 @@ export function QuestionCard({ question, record, seed, onPick, last, stamps = { 
                       ? 'border-carimbo/60 bg-carimbo/10 text-tinta/60 line-through decoration-carimbo/60'
                       : done
                         ? 'border-tinta/10 text-tinta/50'
-                        : 'border-tinta/20 bg-white/60 text-tinta hover:border-lamina active:bg-lamina/10'
+                        : NEUTRAL_OPTION
                 }`}
               >
                 <span
@@ -85,7 +102,7 @@ export function QuestionCard({ question, record, seed, onPick, last, stamps = { 
           </span>
         </div>
       )}
-      {!done && picks.length === 1 && <p className="text-sm text-carimbo">Ainda há uma chance. Acertar agora vale menos e não soma ao combo.</p>}
+      {!done && picks.length === 1 && <p className="text-sm text-carimbo">Ainda há uma chance. Acertar agora não pontua, mas libera a explicação.</p>}
 
       {done && (
         <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="rounded-[10px] bg-lamina/10 p-3 text-sm leading-snug text-tinta">

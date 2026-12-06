@@ -63,8 +63,8 @@ export function CaseIntro() {
                   <td className="num text-right font-bold text-confirma">+{PTS.laudo}</td>
                 </tr>
                 <tr>
-                  <td>Laudo certo na segunda tentativa</td>
-                  <td className="num text-right font-bold text-confirma">+{PTS.laudoSegunda}</td>
+                  <td>Laudo certo na segunda tentativa (só libera a explicação)</td>
+                  <td className="num text-right font-bold">0</td>
                 </tr>
                 <tr>
                   <td>Laudo errado (zera o combo)</td>
@@ -83,7 +83,7 @@ export function CaseIntro() {
                   </td>
                 </tr>
                 <tr>
-                  <td>Dica</td>
+                  <td>Dica científica no quadro (a orientação de onde ir é grátis)</td>
                   <td className="num text-right font-bold text-carimbo">{PTS.dica}</td>
                 </tr>
                 <tr>

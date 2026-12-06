@@ -19,12 +19,12 @@ Textos, diálogos, pistas e condições de desbloqueio seguem os roteiros `Imuno
 
 Cada caso tem quatro etapas:
 
-1. **Pistas.** O cenário aparece inteiro, na proporção original; no celular o jogador arrasta para os lados. Os alfinetes dourados abrem as pistas (conversa, lupa, exame, prontuários, gráfico).
+1. **Pistas.** O cenário aparece inteiro, na proporção original; no celular o jogador arrasta para os lados (há um minimapa embaixo). Os alfinetes dourados, com rótulo do que fazer, abrem as pistas (conversa, lupa, exame, prontuários, gráfico). O quadro **Próximo passo** diz sempre onde continuar, de graça.
 2. **Laudo.** Toda pista termina com uma pergunta de múltipla escolha sobre o que ela significa. É obrigatória: a investigação não avança com laudo pendente.
 3. **Análise e quadro.** A Dra. Helena mostra o mecanismo em animação; depois o jogador monta a sequência no quadro de evidências.
 4. **Veredito.** Uma pergunta final com quatro conclusões possíveis.
 
-Depois dos três casos libera a **rodada relâmpago**: 60 segundos de verdadeiro ou falso. O relatório de cada caso mostra a nota (S, A, B, C ou D), o extrato de pontos, os laudos errados com a resposta certa e os limites científicos.
+Depois dos três casos libera a **rodada relâmpago**: 45 segundos de verdadeiro ou falso. O relatório de cada caso mostra a nota (S, A, B, C ou D), o extrato de pontos, os laudos errados com a resposta certa e os limites científicos.
 
 ## Pontuação
 
@@ -32,17 +32,17 @@ Depois dos três casos libera a **rodada relâmpago**: 60 segundos de verdadeiro
 |---|---|
 | Pista registrada | +40 |
 | Laudo certo de primeira | +100 × combo |
-| Laudo certo na segunda tentativa | +30 |
+| Laudo certo na segunda tentativa | 0 (só libera a explicação) |
 | Laudo errado | −40 (zera o combo) |
 | Quadro montado | +250 |
 | Conferência errada do quadro | −75 (zera o combo) |
 | Veredito certo de primeira | +300 × combo |
 | Veredito errado | −150 |
-| Dica | −100 |
-| Bônus de tempo por caso | até +300 (integral até 5, 7 e 9 min; zera no dobro) |
+| Dica científica (só no quadro) | −100 |
+| Bônus de tempo por caso | até +300 (integral até 4, 6 e 8 min; zera no dobro) |
 | Rodada relâmpago | +30 × combo por acerto, −30 por erro |
 
-O combo sobe 0,25 a cada acerto de primeira seguido e chega a ×2. As alternativas aparecem em ordem diferente para cada jogador, para dificultar a cola. A pontuação de um caso nunca fica negativa.
+O combo sobe 0,25 a cada acerto de primeira seguido e chega a ×2. Na primeira conferência errada do quadro, o jogo só diz quantos cartões estão certos; as posições erradas aparecem a partir do segundo erro. A orientação de navegação é gratuita: só a dica científica do quadro custa pontos. As alternativas aparecem em ordem diferente para cada jogador, para dificultar a cola. A pontuação de um caso nunca fica negativa.
 
 ## Tecnologias
 
@@ -106,6 +106,7 @@ docs/                testes, limitações, pendências, inventário
 
 ## Documentação
 
+- [docs/correcoes-usabilidade.md](docs/correcoes-usabilidade.md) — relatos da homologação, causas e correções
 - [docs/relatorio-testes.md](docs/relatorio-testes.md)
 - [docs/limitacoes.md](docs/limitacoes.md)
 - [docs/pendencias-cientificas.md](docs/pendencias-cientificas.md)

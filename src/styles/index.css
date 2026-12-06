@@ -131,27 +131,60 @@
     mix-blend-mode: multiply;
   }
 
-  /* Alfinete de investigação sobre o cenário */
+  /* Alfinete de investigação sobre o cenário. O botão (pin-hit) tem área de toque de 72 px;
+     o círculo dourado tem 54 px e um rótulo curto embaixo diz o que fazer. */
+  .pin-hit {
+    @apply absolute z-10 flex w-[88px] flex-col items-center gap-1 p-2;
+    transform: translate(-50%, -36px);
+  }
   .pin {
-    @apply absolute z-10 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-breu shadow-pino;
+    @apply relative grid h-[54px] w-[54px] place-items-center rounded-full text-breu shadow-pino;
     background: radial-gradient(circle at 35% 30%, #f3dca6 0%, #c6a05d 55%, #9a7a3f 100%);
+    animation: pin-bob 2.4s ease-in-out infinite;
   }
   .pin::after {
     content: '';
-    @apply pointer-events-none absolute inset-[-7px] rounded-full border-2 border-brilho/80;
-    animation: pin-ring 2s ease-out infinite;
+    @apply pointer-events-none absolute inset-[-8px] rounded-full border-[3px] border-brilho;
+    animation: pin-ring 1.8s ease-out infinite;
   }
-  .pin.is-found {
-    @apply text-papel;
+  .pin-label {
+    @apply whitespace-nowrap rounded-full bg-breu/90 px-2.5 py-0.5 text-xs font-bold leading-5 text-papel shadow-folha;
+  }
+  .pin-hit.is-found .pin {
+    @apply h-10 w-10 text-papel;
     background: radial-gradient(circle at 35% 30%, #6fa587 0%, #2f6b4a 60%, #1f4a33 100%);
     box-shadow: 0 2px 0 #163625, 0 4px 10px rgba(0, 0, 0, 0.4);
+    animation: none;
   }
-  .pin.is-found::after {
+  .pin-hit.is-found {
+    transform: translate(-50%, -28px);
+  }
+  .pin-hit.is-found .pin::after {
     display: none;
   }
-  .pin.is-hinted::after {
+  .pin-hit.is-found .pin-label {
+    @apply bg-confirma/90;
+  }
+  .pin-hit.is-new .pin-label {
+    @apply bg-brilho text-breu;
+  }
+  .pin-hit.is-hinted .pin::after {
     @apply border-papel;
-    animation-duration: 0.9s;
+    animation-duration: 0.8s;
+  }
+  .pin-hit.is-hinted .pin {
+    outline: 4px solid #f5f1e8;
+    outline-offset: 3px;
+  }
+}
+
+@keyframes pin-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
   }
 }
 

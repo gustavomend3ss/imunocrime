@@ -1,4 +1,60 @@
-# Relatório de testes (versão 3)
+# Relatório de testes
+
+## Versão 3.1 — correções de usabilidade da homologação
+
+### Testes automatizados — `npm test`: 78 passando
+
+- `tests/rules.test.ts` (50): regras da versão 3 atualizadas (2ª tentativa vale 0) e novos testes de regressão: a orientação gratuita não muda a pontuação e não cita o conteúdo da pista; laudo pendente vem antes de tudo; sem alfinete na cena, aponta o painel; no Caso 003 aponta o laboratório liberado; **seguir só a orientação conclui os três casos**; contadores e dependências; relâmpago de 45 s e tempos de 4/6/8 min; pontuação máxima inalterada.
+- `tests/ui.test.tsx` (28, componentes em jsdom): para **cada um dos 18 laudos e 3 vereditos**, todas as alternativas não respondidas têm exatamente a mesma classe, sem cor de destaque e sem `hover:` solto; o verde só aparece na escolhida certa ou na revelação após dois erros; modo revisão identificado e travado; ordem embaralhada estável por jogador. Lupa: continua na tela depois da descoberta, descobre uma única vez, nunca sai da área visível, e na revisão começa já localizada sem nova descoberta.
+
+### Diagnóstico no navegador (antes das correções)
+
+Script `diag.py` com toque real em 390 × 844: depois da descoberta a lupa deixava de existir (0 elementos); antes de qualquer resposta, uma das três alternativas tinha borda roxa (`rgb(110, 91, 168)`) e as outras cinza, por causa do `:hover` que o celular mantém no ponto do último toque; o foco automático ia para a primeira alternativa.
+
+### Campanha completa com toque real (Playwright, celular emulado)
+
+Robô roteirizado (`e2e4.py`) em **320 × 568, 360 × 800, 390 × 844 e 430 × 932**, e também 768 × 1024, 1280 × 800 e 1920 × 1080. Em todas:
+
+| Verificação | Resultado |
+|---|---|
+| Lupa antes, durante (toque longe não acha) e depois da descoberta (continua na tela, dentro da área) | ok |
+| Botão de registro bloqueado até achar o parasito | ok |
+| Alternativas com estilo computado idêntico antes de responder (borda, fundo, sombra, contorno, cor), em todos os laudos e vereditos, inclusive depois do 1º erro | ok |
+| Laudo pendente: sem botão de fechar e com aviso | ok |
+| Revisão pelo dossiê e pelo alfinete, e "Examinar de novo com a lupa": pontuação inalterada | ok |
+| Nova partida: Caso 001 volta a "Disponível", Caso 002 bloqueado, 0 pontos e 0 pistas | ok |
+| Recarregar no meio do Caso 002: pontos mantidos | ok |
+| Caso 003 seguindo a orientação gratuita: alfinete destacado a cada passo e nenhum ponto descontado | ok |
+| Nenhum par de alfinetes com áreas de toque sobrepostas (verificado após cada pista) | ok |
+| Área de toque dos alfinetes ≥ 64 × 64 px | ok (88 × 94) |
+| 1º erro no quadro não marca posições | ok |
+| Pontos: 1.485 (Caso 001 com erros), 2.100 / 2.340 / 2.580 e relâmpago 1.035; total 8.055 | ok nas 7 telas |
+| Erros de JavaScript e rolagem horizontal | nenhum |
+
+### Robô "novato" (`novato.py`)
+
+Não conhece o roteiro: só toca em "Próximo passo" e depois no que ficou destacado; nas janelas usa o botão principal; na lupa arrasta o dedo varrendo a imagem; nos laudos chuta. Concluiu os três casos em todas as telas testadas, com 18 toques na orientação e **0 vezes sem saber o que fazer**. "Mostrar onde fica" trouxe o alfinete para a tela 11 de 11 vezes, e "Ir ao painel" trouxe o painel 6 de 6 vezes.
+
+### Estresse ("macaco")
+
+O mesmo robô, com rajadas de 8 ou 16 ações aleatórias antes de cada passo: toques em qualquer ponto da tela, toque duplo nas alternativas, Esc, rolagem, arraste do cenário, alfinetes ao acaso e rotação da tela. **12 execuções** (sementes diferentes, 4 tamanhos de celular). Depois de cada rajada, o robô conferiu no LocalStorage: nenhuma pista duplicada, cada pista pontuada uma única vez, cada laudo com no máximo um acerto e dois erros, extrato igual ao registro da resposta, quadro e bônus de tempo lançados no máximo uma vez. Resultado: **12 de 12 concluíram os três casos, 0 erros de JavaScript, 0 invariantes violadas**.
+
+Rodada relâmpago (`stress_final.py`): rajada de 12 toques seguidos registrou 12 respostas diferentes (nenhuma repetida); recarregar no meio não reiniciou o relógio; com o tempo esgotado a rodada encerrou e os botões sumiram.
+
+### Bugs encontrados pelos testes desta rodada e corrigidos
+
+1. Lupa substituída automaticamente após a descoberta (relato 1).
+2. Alternativa destacada pelo `:hover` preso do toque anterior e foco automático na primeira alternativa (relato 2).
+3. Lupa desenhada com `NaN` (sumia) quando a área era medida com 0 px.
+4. Descoberta exigia a lupa parada ~0,3 s: varrendo com o dedo, o parasito não era encontrado.
+5. Alfinetes da Luna (lupa e região lombar) com áreas de toque sobrepostas: um bloqueava o outro.
+6. Setas do cenário cobriam alfinetes perto das bordas (foram para a linha do minimapa).
+7. Painel de análise renderizado duas vezes; no celular, "Ir ao painel" rolava até a cópia escondida.
+8. Ao liberar o laboratório, a orientação trocava de área mas não destacava o alfinete.
+
+---
+
+# Versão 3
 
 ## Testes automatizados (Vitest) — `npm test`
 
