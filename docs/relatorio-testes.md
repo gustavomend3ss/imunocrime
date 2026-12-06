@@ -44,8 +44,13 @@ O único erro de rede foi a chamada ao Supabase, bloqueada no ambiente de testes
 
 Testado direto no banco na versão anterior (inserção direta bloqueada, pontuação e tempo impossíveis recusados, nome com HTML recusado, PIN errado recusado, schema privado inacessível). A função da versão 3 mantém as mesmas travas e acrescenta: precisão entre 0 e 100 e rodada relâmpago só com os três casos.
 
-## Não testado neste ambiente
+## Teste no site publicado (imunocrime.vercel.app)
+
+Depois da publicação, o Caso 001 foi jogado no site real, com o nome "Teste de publicação": tudo de primeira, em 56 s. Resultado: 2.100 pontos (o máximo), mensagem "Resultado registrado no ranking da turma", nome visível no ranking e no modo telão (com o QR code apontando para imunocrime.vercel.app). O registro de teste foi apagado em seguida.
+
+A função do banco também foi testada direto como visitante anônimo: envio válido aceito; pontuação acima do máximo, rodada relâmpago antes dos três casos e precisão acima de 100 recusados.
+
+## Não testado
 
 - Áudio em aparelhos reais (o robô não reproduz som).
-- Envio real ao ranking a partir do navegador publicado (o ambiente de testes não acessa o Supabase). Depois da publicação, feche um caso e confira o nome no ranking.
 - iPhone físico (Safari). O layout foi testado em telas do mesmo tamanho.

@@ -102,7 +102,7 @@ function Telao({ onClose }: { onClose: () => void }) {
                   className={`relative flex flex-col items-center gap-2 rounded-[14px] p-6 text-center shadow-folha ${r.position === 1 ? 'bg-ouro text-breu md:order-2 md:-mt-4' : r.position === 2 ? 'bg-papel text-tinta md:order-1' : 'bg-kraft text-tinta md:order-3'}`}
                 >
                   <img src={MEDALS[r.position - 1]} alt={`${r.position}º lugar`} className="h-20 w-auto" />
-                  <strong className="h-display w-full truncate text-3xl">{r.player_name}</strong>
+                  <strong className="h-display line-clamp-2 w-full break-words text-2xl xl:text-3xl">{r.player_name}</strong>
                   <span className="num font-display text-5xl font-extrabold">{r.score}</span>
                   <span className="num flex items-center gap-3 text-lg">
                     <Cases n={r.cases_solved} /> {formatMMSS(r.total_time_ms)} · {r.accuracy}%
