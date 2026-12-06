@@ -1,0 +1,197 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ImunoCrime — arcade moderno + investigação + ciência veterinária */
+@layer base {
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    color-scheme: dark;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-night font-body text-cream antialiased;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    background-image: radial-gradient(120% 70% at 50% 0%, #11463a 0%, #062b23 55%, #041d18 100%);
+    background-attachment: fixed;
+  }
+  body.no-scroll {
+    overflow: hidden;
+  }
+  button {
+    touch-action: manipulation;
+  }
+  img {
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+  :focus-visible {
+    outline: 3px solid #22dccb;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .app-frame {
+    @apply relative mx-auto w-full max-w-[480px];
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  @media (min-width: 600px) {
+    .app-frame {
+      box-shadow: 0 0 0 1px rgba(34, 220, 203, 0.18), 0 0 60px rgba(0, 0, 0, 0.6);
+      background: rgba(4, 29, 24, 0.55);
+    }
+  }
+  .page {
+    @apply flex flex-col gap-4 px-4;
+    padding-top: calc(var(--safe-top) + 12px);
+    padding-bottom: calc(var(--safe-bottom) + 24px);
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .title {
+    @apply font-title font-extrabold uppercase leading-none tracking-wide;
+  }
+  .kicker {
+    @apply font-title text-sm font-bold uppercase tracking-[0.18em] text-arcade;
+  }
+
+  /* Botões */
+  .btn {
+    @apply relative inline-flex min-h-[48px] select-none items-center justify-center gap-2 rounded-2xl px-5 font-title text-xl font-bold uppercase tracking-wide transition-transform duration-100;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+  .btn-primary {
+    @apply text-night;
+    background: linear-gradient(180deg, #ffd270 0%, #ffad20 55%, #f08c00 100%);
+    border-bottom: 5px solid #a85f00;
+    box-shadow: 0 0 0 2px #062b23, 0 0 22px rgba(255, 173, 32, 0.45);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  .btn-primary:active:not(:disabled) {
+    border-bottom-width: 3px;
+  }
+  .btn-secondary {
+    @apply text-cream;
+    background: linear-gradient(180deg, #1d7a62 0%, #17634f 60%, #0f4a3b 100%);
+    border: 2px solid rgba(34, 220, 203, 0.65);
+    border-bottom-width: 5px;
+    border-bottom-color: #0a3b2f;
+    box-shadow: 0 0 14px rgba(34, 220, 203, 0.22);
+  }
+  .btn-ghost {
+    @apply border-2 border-cream/30 bg-graphite/60 text-cream;
+  }
+  .btn-danger {
+    @apply text-cream;
+    background: linear-gradient(180deg, #b8524a, #9c4039);
+    border-bottom: 5px solid #6d2a25;
+  }
+  .btn-locked {
+    @apply text-cream/70;
+    background: linear-gradient(180deg, #4a524f, #313835);
+    border-bottom: 5px solid #1d2220;
+  }
+  .icon-btn {
+    @apply inline-grid h-11 w-11 place-items-center rounded-xl border-2 border-cyan/40 bg-graphite/70 text-cream transition active:scale-95;
+  }
+
+  /* Superfícies */
+  .panel {
+    @apply rounded-2xl border-2 border-cyan/35 bg-forest/80 shadow-card;
+  }
+  .paper {
+    @apply rounded-xl bg-cream text-graphite shadow-card;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(225, 213, 188, 0.35));
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border-2 border-cyan/55 bg-graphite/85 px-3 py-1 font-title text-lg font-bold leading-none text-cream;
+    box-shadow: 0 0 10px rgba(34, 220, 203, 0.2);
+  }
+  .chip-gold {
+    @apply border-arcade/70;
+    box-shadow: 0 0 10px rgba(255, 173, 32, 0.25);
+  }
+  .tag {
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-title text-sm font-bold uppercase tracking-wide;
+  }
+  .stamp-text {
+    @apply inline-block rounded-md border-[3px] border-stamp px-2 py-0.5 font-title text-sm font-extrabold uppercase tracking-wider text-stamp;
+    transform: rotate(-6deg);
+  }
+
+  /* Hotspots */
+  .hotspot {
+    @apply absolute grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-arcade bg-night/75 text-arcade;
+    box-shadow: 0 0 0 3px rgba(6, 43, 35, 0.6), 0 0 16px rgba(255, 173, 32, 0.6);
+  }
+  .hotspot::after {
+    content: '';
+    @apply absolute inset-[-6px] rounded-full border-2 border-arcade/70;
+    animation: ping-soft 1.8s ease-out infinite;
+  }
+  .hotspot.is-found {
+    @apply border-cyan bg-night/80 text-cyan;
+    box-shadow: 0 0 0 3px rgba(6, 43, 35, 0.6), 0 0 10px rgba(34, 220, 203, 0.5);
+  }
+  .hotspot.is-found::after {
+    display: none;
+  }
+  .hotspot.is-hinted {
+    @apply border-cyan text-cyan;
+    box-shadow: 0 0 0 4px #22dccb, 0 0 26px rgba(34, 220, 203, 0.9);
+  }
+
+  .slot {
+    @apply grid aspect-square place-items-center overflow-hidden rounded-xl border-2 border-cream/25 bg-graphite/80;
+  }
+}
+
+@keyframes ping-soft {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float {
+  animation: float-y 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
