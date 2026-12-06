@@ -1,15 +1,16 @@
 import { useEffect } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { MotionConfig, motion } from 'motion/react';
 import { GameProvider, useGame, type Screen } from './context/GameContext';
+import { Blitz } from './pages/Blitz';
 import { CaseIntro } from './pages/CaseIntro';
 import { CaseSelect } from './pages/CaseSelect';
-import { CaseSolved } from './pages/CaseSolved';
 import { Final } from './pages/Final';
 import { Identify } from './pages/Identify';
 import { Credits, HowToPlay } from './pages/Info';
 import { Investigation } from './pages/Investigation';
 import { Menu } from './pages/Menu';
 import { Ranking } from './pages/Ranking';
+import { Report } from './pages/Report';
 import { Splash } from './pages/Splash';
 
 const PAGES: Record<Screen, () => JSX.Element | null> = {
@@ -19,7 +20,8 @@ const PAGES: Record<Screen, () => JSX.Element | null> = {
   cases: CaseSelect,
   intro: CaseIntro,
   investigation: Investigation,
-  solved: CaseSolved,
+  report: Report,
+  blitz: Blitz,
   final: Final,
   ranking: Ranking,
   howto: HowToPlay,
@@ -28,9 +30,12 @@ const PAGES: Record<Screen, () => JSX.Element | null> = {
 
 function Router() {
   const { screen, caseId, session, go } = useGame();
-  const needsCase = ['intro', 'investigation', 'solved'].includes(screen);
-  const needsSession = needsCase || screen === 'cases' || screen === 'final';
-  const invalid = (needsSession && !session) || (needsCase && !caseId);
+  const needsCase = ['intro', 'investigation', 'report'].includes(screen);
+  const needsSession = needsCase || ['cases', 'final', 'blitz'].includes(screen);
+  const caseLocked = needsCase && !!session && !!caseId && session.cases[caseId].status === 'locked';
+  const blitzLocked = screen === 'blitz' && !!session && Object.values(session.cases).some((p) => p.status !== 'solved');
+  const reportEarly = screen === 'report' && !!session && !!caseId && session.cases[caseId].status !== 'solved';
+  const invalid = (needsSession && !session) || (needsCase && !caseId) || caseLocked || blitzLocked || reportEarly;
 
   useEffect(() => {
     if (invalid) go(session ? 'cases' : 'identify');
@@ -38,12 +43,11 @@ function Router() {
 
   if (invalid) return null;
   const Page = PAGES[screen];
+  // Sem animação de saída: a tela antiga nunca chega a ver o estado da tela nova.
   return (
-    <AnimatePresence mode="wait">
-      <motion.main key={screen + (caseId ?? '')} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
-        <Page />
-      </motion.main>
-    </AnimatePresence>
+    <motion.main key={screen + (caseId ?? '')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
+      <Page />
+    </motion.main>
   );
 }
 
@@ -51,9 +55,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <GameProvider>
-        <div className="app-frame">
-          <Router />
-        </div>
+        <Router />
       </GameProvider>
     </MotionConfig>
   );

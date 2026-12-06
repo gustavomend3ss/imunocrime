@@ -18,6 +18,8 @@ export interface SubmitPayload {
   score: number;
   totalTimeMs: number;
   hints: number;
+  accuracy: number;
+  blitzDone: boolean;
 }
 
 /** Traduz falhas de rede para uma mensagem compreensível. */
@@ -56,6 +58,8 @@ export async function submitResult(p: SubmitPayload): Promise<void> {
       score: p.score,
       total_time_ms: p.totalTimeMs,
       hints_used: p.hints,
+      accuracy: p.accuracy,
+      blitz_done: p.blitzDone,
       completed_at: new Date().toISOString(),
     });
     store.setLocalRanking(list);
@@ -68,12 +72,14 @@ export async function submitResult(p: SubmitPayload): Promise<void> {
     p_score: Math.round(p.score),
     p_total_time_ms: Math.round(p.totalTimeMs),
     p_hints_used: p.hints,
+    p_accuracy: Math.round(p.accuracy),
+    p_blitz_done: p.blitzDone,
   });
 }
 
 export async function fetchRanking(): Promise<(RankingEntry & { position: number })[]> {
   if (!isShared) return rankPositions(store.getLocalRanking());
-  const q = 'select=session_id,player_name,cases_solved,score,total_time_ms,hints_used,completed_at&order=cases_solved.desc,total_time_ms.asc,score.desc,hints_used.asc&limit=100';
+  const q = 'select=session_id,player_name,cases_solved,score,total_time_ms,hints_used,accuracy,blitz_done,completed_at&order=score.desc,total_time_ms.asc&limit=300';
   const res = await safeFetch(`${URL}/rest/v1/ranking?${q}`, { headers: headers() });
   if (!res.ok) throw new Error(`Não foi possível carregar o ranking (erro ${res.status}).`);
   return rankPositions((await res.json()) as RankingEntry[]);

@@ -1,69 +1,76 @@
 import { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { HelpCircle, Play, RotateCcw, Trophy, Users } from 'lucide-react';
+import { BookOpen, Play, Trophy, Users } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { A } from '../data/assets';
-import { getCase } from '../data/cases';
+import { ratioOf } from '../data/ratios';
 import { AudioSettings } from '../components/AudioSettings';
-import { GameButton } from '../components/ui';
+import { Button } from '../components/ui';
+import { sessionTotals } from '../utils/rules';
 
 export function Menu() {
   const { go, session, track } = useGame();
   useEffect(() => track('trilha'), [track]);
-  const current = session ? Object.entries(session.cases).find(([, p]) => p.status === 'in_progress') : undefined;
-  const hasProgress = session && Object.values(session.cases).some((p) => p.status !== 'locked' && (p.introDone || p.status === 'solved'));
+  const totals = session ? sessionTotals(session, Date.now()) : null;
+  const ratio = ratioOf(A.scenarios.escritorio);
 
   return (
-    <div className="relative min-h-[100dvh] overflow-hidden">
-      <img src={A.scenarios.escritorio} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
-      <div className="absolute inset-0 bg-gradient-to-b from-night/70 via-night/40 to-night" />
-      <div className="page relative items-stretch">
-        <div className="flex justify-end">
-          <AudioSettings />
+    <div className="page">
+      <div className="flex justify-end">
+        <AudioSettings />
+      </div>
+
+      {/* Abertura: a sala do departamento, com a Dra. Helena à frente do mural de pistas */}
+      <div className="relative">
+        <div className="overflow-hidden rounded-[12px] ring-1 ring-papel/15" style={{ aspectRatio: String(ratio) }}>
+          <img src={A.scenarios.escritorio} alt="Sala do Departamento de Investigação Imunológica" className="h-full w-full" />
         </div>
         <motion.img
-          src={A.branding.logo}
-          alt="ImunoCrime"
-          className="mx-auto mt-2 w-full max-w-[360px] drop-shadow-[0_6px_20px_rgba(0,0,0,.6)]"
-          initial={{ y: -20, opacity: 0 }}
+          src={A.characters.helena}
+          alt="Dra. Helena, médica-veterinária"
+          initial={{ y: 24, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.2, type: 'spring', damping: 18 }}
+          className="absolute -bottom-6 right-3 h-[140%] w-auto drop-shadow-[0_10px_10px_rgba(0,0,0,.45)]"
         />
-        <p className="text-center font-title text-xl font-semibold uppercase tracking-wider text-cream/90">Investigação Veterinária</p>
+      </div>
 
-        <div className="relative mx-auto my-2 h-48 w-full max-w-[360px]">
-          <motion.img src={A.objects.pasta} alt="" className="absolute left-[6%] top-[10%] w-[34%] -rotate-6 drop-shadow-xl" animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 4 }} />
-          <motion.img src={A.characters.helena} alt="Dra. Helena" className="absolute bottom-0 left-1/2 h-full -translate-x-1/2 drop-shadow-[0_8px_12px_rgba(0,0,0,.6)]" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }} />
-          <motion.img src={A.objects.lupa} alt="" className="absolute right-[8%] top-[18%] w-[16%] rotate-12 drop-shadow-xl" animate={{ rotate: [12, 4, 12] }} transition={{ repeat: Infinity, duration: 3.5 }} />
+      <div className="mt-4 flex flex-col gap-3">
+        <img src={A.branding.logo} alt="ImunoCrime" className="w-full max-w-[300px]" />
+        <p className="text-lg leading-snug text-papel/85">Três casos na fazenda e na clínica. Cada pista vem com um laudo, e cada laudo vale ponto no ranking da turma.</p>
+      </div>
+
+      <div className="flex flex-col gap-2.5">
+        {session ? (
+          <>
+            <Button block icon={<Play size={20} />} onClick={() => go('cases')}>
+              Continuar como {session.player}
+            </Button>
+            {totals && totals.solved > 0 && (
+              <p className="num text-center text-sm text-papel/70">
+                {totals.solved} de 3 casos · {totals.score} pontos · precisão {totals.accuracy}%
+              </p>
+            )}
+            <Button block variant="linha" icon={<Users size={18} />} onClick={() => go('identify')}>
+              Novo investigador neste aparelho
+            </Button>
+          </>
+        ) : (
+          <Button block icon={<Play size={20} />} onClick={() => go('identify')}>
+            Começar investigação
+          </Button>
+        )}
+        <div className="grid grid-cols-2 gap-2.5">
+          <Button variant="papel" icon={<Trophy size={18} />} onClick={() => go('ranking')}>
+            Ranking
+          </Button>
+          <Button variant="papel" icon={<BookOpen size={18} />} onClick={() => go('howto')}>
+            Como jogar
+          </Button>
         </div>
-
-        <p className="text-center text-[15px] font-semibold italic text-cream/90">Todo sintoma é uma pista. Toda resposta imunológica tem uma explicação.</p>
-
-        <div className="mt-auto flex flex-col gap-3">
-          {current && (
-            <GameButton variant="secondary" block icon={<RotateCcw size={20} />} sound="pasta" onClick={() => go('cases')}>
-              Continuar · Caso {getCase(current[0] as never).number}
-            </GameButton>
-          )}
-          <GameButton block icon={<Play size={30} fill="currentColor" />} sound="pasta" className="min-h-[72px] text-4xl" onClick={() => go(hasProgress ? 'cases' : 'identify')}>
-            Jogar
-          </GameButton>
-          <div className="grid grid-cols-3 gap-2">
-            <GameButton variant="secondary" className="px-2 text-base" icon={<HelpCircle size={18} />} onClick={() => go('howto')}>
-              Como jogar
-            </GameButton>
-            <GameButton variant="secondary" className="px-2 text-base" icon={<Trophy size={18} />} onClick={() => go('ranking')}>
-              Ranking
-            </GameButton>
-            <GameButton variant="secondary" className="px-2 text-base" icon={<Users size={18} />} onClick={() => go('credits')}>
-              Créditos
-            </GameButton>
-          </div>
-          {session && (
-            <button type="button" className="min-h-[44px] text-sm font-bold text-cream/75 underline" onClick={() => go('identify')}>
-              Investigador(a): {session.player} · trocar ou nova partida
-            </button>
-          )}
-        </div>
+        <button type="button" onClick={() => go('credits')} className="min-h-[44px] text-sm text-papel/60 underline underline-offset-4">
+          Créditos e fontes
+        </button>
       </div>
     </div>
   );

@@ -9,9 +9,9 @@ export const caso002: CaseData = {
   difficulty: 'media',
   difficultyLabel: 'Média',
   theme: 'Hipersensibilidade',
-  patient: 'Luna • cadela',
+  patient: 'Luna, cadela',
   location: 'Clínica Veterinária',
-  duration: '5–8 min',
+  parMs: 7 * 60_000,
   cover: A.animals.luna,
   synopsis:
     'Luna apresenta coceira intensa, vermelhidão, perda de pelos e lesões lombares, embora poucas pulgas sejam encontradas no exame. O jogador precisa explicar a aparente desproporção.',
@@ -25,17 +25,18 @@ export const caso002: CaseData = {
       text: 'Ela já teve pulgas antes. Agora está se coçando muito, principalmente perto da base da cauda, mesmo quando encontro poucas pulgas no pelo.',
     },
   ],
-  mission: 'Reúna seis evidências e explique por que um animal sensibilizado pode apresentar uma reação intensa a antígenos da saliva da pulga.',
+  mission: 'Reúna seis evidências, acerte os laudos e explique por que um animal sensibilizado pode ter uma reação intensa a antígenos da saliva da pulga.',
   scenes: [
     {
       id: 'clinica',
       name: 'Consultório',
       background: A.scenarios.clinica,
+      ratio: 2.25,
       ambience: 'laboratorio',
       sprites: [
-        { id: 'prontuario', image: A.objects.prontuario, alt: 'Prontuário de Luna', left: 4, bottom: 30, width: 15, z: 1 },
-        { id: 'luna', image: A.animals.luna, alt: 'Luna, cadela com coceira', left: 26, bottom: 8, width: 46, z: 2 },
-        { id: 'tutora', image: A.characters.tutora, alt: 'Tutora de Luna', left: 76, bottom: 3, width: 21, z: 1 },
+        { id: 'prontuario', image: A.objects.prontuario, alt: 'Prontuário de Luna', left: 13, bottom: 44, height: 24, z: 1 },
+        { id: 'luna', image: A.animals.luna, alt: 'Luna, cadela com coceira', left: 41, bottom: 32, height: 48, z: 2 },
+        { id: 'tutora', image: A.characters.tutora, alt: 'Tutora de Luna', left: 66, bottom: 3, height: 84, z: 3 },
       ],
     },
   ],
@@ -55,7 +56,17 @@ export const caso002: CaseData = {
         target: { x: 40, y: 62, r: 10 },
         instruction: 'Arraste a lupa pelo pelo de Luna até encontrar a pulga.',
       },
-      hotspots: [{ sceneId: 'clinica', x: 54, y: 46, label: 'Examinar o pelo de Luna com a lupa', icon: 'lupa' }],
+      hotspots: [{ sceneId: 'clinica', on: 'luna', x: 52, y: 34, label: 'Examinar o pelo de Luna com a lupa', icon: 'lupa' }],
+      laudo: {
+        prompt: 'Encontrar poucas pulgas em Luna mostra que…',
+        options: [
+          'a alergia só pode ser leve, porque há poucas pulgas.',
+          'houve contato com o parasito, mas isso não mede a intensidade da alergia.',
+          'as pulgas não têm relação com os sintomas.',
+        ],
+        answer: 1,
+        explain: 'O achado comprova contato com a pulga. A intensidade dos sintomas depende também da resposta imunológica do animal.',
+      },
     },
     {
       id: 'E02',
@@ -65,7 +76,13 @@ export const caso002: CaseData = {
       imageAlt: 'Região lombar com vermelhidão e falhas de pelo',
       requires: [],
       interaction: { kind: 'inspect', image: A.evidence.lesaoLombar, imageAlt: 'Região lombar com vermelhidão e falhas de pelo', action: 'Registrar as lesões' },
-      hotspots: [{ sceneId: 'clinica', x: 36, y: 76, label: 'Tocar na região lombar', icon: 'toque' }],
+      hotspots: [{ sceneId: 'clinica', on: 'luna', x: 26, y: 72, label: 'Tocar na região lombar', icon: 'toque' }],
+      laudo: {
+        prompt: 'Coceira, vermelhidão e perda de pelos na região lombar são compatíveis com…',
+        options: ['dermatite alérgica à picada de pulgas.', 'imunidade induzida por vacina.', 'uma lesão apenas mecânica, sem participação imunológica.'],
+        answer: 0,
+        explain: 'Esse conjunto de sinais, na região lombar, é compatível com dermatite alérgica à picada de pulgas.',
+      },
     },
     {
       id: 'E03',
@@ -81,9 +98,15 @@ export const caso002: CaseData = {
         archiveLabel: 'Arquivar histórico',
       },
       hotspots: [
-        { sceneId: 'clinica', x: 85, y: 46, label: 'Ouvir a tutora', icon: 'fala' },
-        { sceneId: 'clinica', x: 11, y: 52, label: 'Consultar o histórico', icon: 'documento' },
+        { sceneId: 'clinica', on: 'tutora', x: 50, y: 28, label: 'Ouvir a tutora', icon: 'fala' },
+        { sceneId: 'clinica', on: 'prontuario', x: 50, y: 50, label: 'Consultar o histórico', icon: 'documento' },
       ],
+      laudo: {
+        prompt: 'Por que o histórico de pulgas de Luna é importante?',
+        options: ['Prova que Luna está protegida contra pulgas.', 'Não tem relação com a reação atual.', 'Indica possível sensibilização anterior aos antígenos da pulga.'],
+        answer: 2,
+        explain: 'O contato anterior pode ter sensibilizado o organismo. Em uma nova exposição, a resposta pode ser mais intensa.',
+      },
     },
     {
       id: 'E04',
@@ -95,6 +118,16 @@ export const caso002: CaseData = {
       interaction: { kind: 'inspect', image: A.evidence.saliva, imageAlt: 'Ilustração didática: gota de saliva com antígenos', action: 'Analisar a saliva' },
       hotspots: [],
       panel: { label: 'Detalhe da picada', icon: 'gota' },
+      laudo: {
+        prompt: 'Qual é o papel da saliva da pulga neste caso?',
+        options: [
+          'Seus componentes podem atuar como antígenos e desencadear resposta em um animal sensibilizado.',
+          'Ela destrói os mastócitos da pele.',
+          'Ela não tem nenhum efeito imunológico.',
+        ],
+        answer: 0,
+        explain: 'Componentes da saliva da pulga funcionam como antígenos: são reconhecidos pelo sistema imunológico do animal sensibilizado.',
+      },
     },
     {
       id: 'E05',
@@ -106,6 +139,12 @@ export const caso002: CaseData = {
       interaction: { kind: 'inspect', image: A.immunology.ige, imageAlt: 'Ilustração didática: anticorpo IgE', action: 'Examinar a ficha molecular' },
       hotspots: [],
       panel: { label: 'Ficha molecular', icon: 'anticorpo' },
+      laudo: {
+        prompt: 'Na hipersensibilidade imediata, onde a IgE específica pode estar ligada?',
+        options: ['No intestino da pulga.', 'Na superfície de mastócitos.', 'Na saliva da pulga.'],
+        answer: 1,
+        explain: 'Na hipersensibilidade imediata (tipo I), anticorpos IgE específicos podem ficar ligados à superfície dos mastócitos.',
+      },
     },
     {
       id: 'E06',
@@ -117,6 +156,12 @@ export const caso002: CaseData = {
       interaction: { kind: 'inspect', image: A.immunology.mastocito, imageAlt: 'Ilustração didática: mastócito', action: 'Ativar o mastócito', animation: 'degranulacao' },
       hotspots: [],
       panel: { label: 'Mastócito', icon: 'celula' },
+      laudo: {
+        prompt: 'O que acontece quando o antígeno encontra o mastócito com IgE?',
+        options: ['O mastócito se transforma em linfócito B.', 'Nada: a IgE bloqueia qualquer reação.', 'O mastócito é ativado e libera mediadores inflamatórios.'],
+        answer: 2,
+        explain: 'O antígeno se liga à IgE da superfície, o mastócito é ativado e libera mediadores, que contribuem para coceira e inflamação.',
+      },
     },
   ],
   analysis: {
@@ -141,6 +186,17 @@ export const caso002: CaseData = {
     solution: ['c1', 'c2', 'c3', 'c4', 'c5'],
     wrongFeedback: 'A quantidade de pulgas não determina sozinha a intensidade dos sintomas. Releia o histórico e organize a sensibilização antes da nova exposição.',
     hints: ['O histórico de exposição anterior vem antes da nova picada.', 'O mastócito libera mediadores depois da ativação, e não antes.'],
+  },
+  verdict: {
+    prompt: 'Por que Luna tem sintomas intensos mesmo com poucas pulgas?',
+    options: [
+      'Porque a quantidade de pulgas determina sozinha a intensidade dos sintomas.',
+      'Porque a pele de Luna não tem barreira física.',
+      'Porque ela está sensibilizada: antígenos da saliva ativam mastócitos com IgE, que liberam mediadores inflamatórios.',
+      'Porque Luna recebeu uma vacina que causa coceira.',
+    ],
+    answer: 2,
+    explain: 'Num animal sensibilizado, poucos antígenos bastam para ativar mastócitos com IgE. Os mediadores liberados contribuem para coceira e inflamação intensas.',
   },
   conclusion: {
     summary:

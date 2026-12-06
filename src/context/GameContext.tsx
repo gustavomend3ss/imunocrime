@@ -3,10 +3,10 @@ import { CASE_IDS, getCase } from '../data/cases';
 import { audio, type SfxName, type Track } from '../services/audio';
 import { submitResult } from '../services/ranking';
 import { store } from '../services/storage';
-import type { AudioPrefs, CaseId, CaseProgress, Session } from '../types/game';
+import type { AudioPrefs, BlitzProgress, CaseId, CaseProgress, Session } from '../types/game';
 import { newSession, sessionTotals, solveCase, uuid } from '../utils/rules';
 
-export type Screen = 'splash' | 'menu' | 'identify' | 'cases' | 'intro' | 'investigation' | 'solved' | 'final' | 'ranking' | 'howto' | 'credits';
+export type Screen = 'splash' | 'menu' | 'identify' | 'cases' | 'intro' | 'investigation' | 'report' | 'blitz' | 'final' | 'ranking' | 'howto' | 'credits';
 
 type SubmitState = 'idle' | 'sending' | 'ok' | 'error';
 
@@ -17,8 +17,10 @@ interface Ctx {
   session: Session | null;
   startNewSession: (player: string) => void;
   updateCase: (id: CaseId, fn: (p: CaseProgress) => CaseProgress) => void;
+  updateBlitz: (fn: (b: BlitzProgress) => BlitzProgress) => void;
   beginCase: (id: CaseId) => void;
   solve: (id: CaseId) => void;
+  finishBlitz: () => void;
   submitState: SubmitState;
   submitError: string;
   retrySubmit: () => void;
@@ -53,6 +55,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback((s: Session | null) => {
+    sessionRef.current = s;
     setSession(s);
     if (s) store.saveSession(s);
     else store.clearSession();
@@ -76,47 +79,71 @@ export function GameProvider({ children }: { children: ReactNode }) {
     (id: CaseId, fn: (p: CaseProgress) => CaseProgress) => {
       const cur = sessionRef.current;
       if (!cur) return;
-      const next = { ...cur, cases: { ...cur.cases, [id]: fn(cur.cases[id]) } };
-      sessionRef.current = next;
-      persist(next);
+      persist({ ...cur, cases: { ...cur.cases, [id]: fn(cur.cases[id]) } });
     },
     [persist],
   );
 
-  /** O cronômetro começa ao sair da introdução narrativa obrigatória. */
+  const updateBlitz = useCallback(
+    (fn: (b: BlitzProgress) => BlitzProgress) => {
+      const cur = sessionRef.current;
+      if (!cur) return;
+      persist({ ...cur, blitz: fn(cur.blitz) });
+    },
+    [persist],
+  );
+
+  /** O cronômetro começa quando o jogador sai do briefing. */
   const beginCase = useCallback(
     (id: CaseId) =>
       updateCase(id, (p) => ({ ...p, introDone: true, status: p.status === 'solved' ? p.status : 'in_progress', startedAt: p.startedAt ?? Date.now() })),
     [updateCase],
   );
 
-  const send = useCallback(async (s: Session) => {
-    const t = sessionTotals(s, Date.now());
-    if (t.solved === 0) return;
-    setSubmitState('sending');
-    setSubmitError('');
-    try {
-      await submitResult({ sessionId: s.sessionId, player: s.player, casesSolved: t.solved, score: t.score, totalTimeMs: t.timeMs, hints: t.hints });
-      setSubmitState('ok');
-      const latest = sessionRef.current;
-      if (latest) persist({ ...latest, lastSubmittedCases: t.solved });
-    } catch (e) {
-      setSubmitState('error');
-      setSubmitError(e instanceof Error ? e.message : 'Falha de conexão');
-    }
-  }, [persist]);
+  const send = useCallback(
+    async (s: Session) => {
+      const t = sessionTotals(s, Date.now());
+      if (t.solved === 0) return;
+      setSubmitState('sending');
+      setSubmitError('');
+      try {
+        await submitResult({
+          sessionId: s.sessionId,
+          player: s.player,
+          casesSolved: t.solved,
+          score: t.score,
+          totalTimeMs: t.timeMs,
+          hints: t.hints,
+          accuracy: t.accuracy,
+          blitzDone: s.blitz.done,
+        });
+        setSubmitState('ok');
+      } catch (e) {
+        setSubmitState('error');
+        setSubmitError(e instanceof Error ? e.message : 'falha de conexão');
+      }
+    },
+    [],
+  );
 
   const solve = useCallback(
     (id: CaseId) => {
       const cur = sessionRef.current;
       if (!cur) return;
       const next = solveCase(cur, getCase(id), Date.now());
-      sessionRef.current = next;
       persist(next);
       void send(next);
     },
     [persist, send],
   );
+
+  const finishBlitz = useCallback(() => {
+    const cur = sessionRef.current;
+    if (!cur || cur.blitz.done) return;
+    const next = { ...cur, blitz: { ...cur.blitz, done: true } };
+    persist(next);
+    void send(next);
+  }, [persist, send]);
 
   const retrySubmit = useCallback(() => {
     if (sessionRef.current) void send(sessionRef.current);
@@ -131,8 +158,26 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const track = useCallback((t: Track) => audio.playTrack(t), []);
 
   const value = useMemo(
-    () => ({ screen, caseId, go, session, startNewSession, updateCase, beginCase, solve, submitState, submitError, retrySubmit, audioPrefs, setAudioPrefs, sfx, track }),
-    [screen, caseId, go, session, startNewSession, updateCase, beginCase, solve, submitState, submitError, retrySubmit, audioPrefs, setAudioPrefs, sfx, track],
+    () => ({
+      screen,
+      caseId,
+      go,
+      session,
+      startNewSession,
+      updateCase,
+      updateBlitz,
+      beginCase,
+      solve,
+      finishBlitz,
+      submitState,
+      submitError,
+      retrySubmit,
+      audioPrefs,
+      setAudioPrefs,
+      sfx,
+      track,
+    }),
+    [screen, caseId, go, session, startNewSession, updateCase, updateBlitz, beginCase, solve, finishBlitz, submitState, submitError, retrySubmit, audioPrefs, setAudioPrefs, sfx, track],
   );
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

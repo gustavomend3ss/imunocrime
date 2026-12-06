@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X } from 'lucide-react';
+import { ChevronLeft, X } from 'lucide-react';
 import { audio, type SfxName } from '../services/audio';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'locked';
+type Variant = 'ouro' | 'papel' | 'linha' | 'carimbo' | 'lamina';
 
 interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -12,8 +12,8 @@ interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   block?: boolean;
 }
 
-/** Botão arcade padrão (com som de clique). */
-export function GameButton({ variant = 'primary', icon, sound = 'clique', block, className = '', children, onClick, ...rest }: BtnProps) {
+/** Botão padrão do jogo (com som de clique). */
+export function Button({ variant = 'ouro', icon, sound = 'clique', block, className = '', children, onClick, ...rest }: BtnProps) {
   return (
     <button
       type="button"
@@ -30,25 +30,42 @@ export function GameButton({ variant = 'primary', icon, sound = 'clique', block,
   );
 }
 
-interface ModalProps {
+export function BackButton({ onClick, label = 'Voltar' }: { onClick: () => void; label?: string }) {
+  return (
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label={label}
+      onClick={() => {
+        audio.play('clique');
+        onClick();
+      }}
+    >
+      <ChevronLeft size={22} />
+    </button>
+  );
+}
+
+interface SheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  kicker?: string;
+  label?: string;
   children: ReactNode;
   footer?: ReactNode;
   dismissible?: boolean;
-  tone?: 'dark' | 'paper';
+  tone?: 'mesa' | 'papel';
+  wide?: boolean;
 }
 
-/** Janela modal (folha inferior no celular). Fecha com Esc e devolve o foco. */
-export function Modal({ open, onClose, title, kicker, children, footer, dismissible = true, tone = 'dark' }: ModalProps) {
+/** Janela sobreposta (folha que sobe no celular). Fecha com Esc e devolve o foco. */
+export function Sheet({ open, onClose, title, label, children, footer, dismissible = true, tone = 'mesa', wide }: SheetProps) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    const t = window.setTimeout(() => ref.current?.querySelector<HTMLElement>('[data-autofocus], button')?.focus({ preventScroll: true }), 50);
+    const t = window.setTimeout(() => ref.current?.querySelector<HTMLElement>('[data-autofocus], button')?.focus({ preventScroll: true }), 60);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && dismissible && onClose();
     document.addEventListener('keydown', onKey);
     document.body.classList.add('no-scroll');
@@ -60,11 +77,12 @@ export function Modal({ open, onClose, title, kicker, children, footer, dismissi
     };
   }, [open, dismissible, onClose]);
 
+  const paper = tone === 'papel';
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-breu/75 sm:items-center sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -76,28 +94,30 @@ export function Modal({ open, onClose, title, kicker, children, footer, dismissi
             aria-modal="true"
             aria-labelledby={id}
             onClick={(e) => e.stopPropagation()}
-            initial={{ y: 40, opacity: 0, scale: 0.98 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 40, opacity: 0 }}
-            transition={{ type: 'spring', damping: 26, stiffness: 320 }}
-            className={`flex max-h-[90dvh] w-full max-w-[480px] flex-col rounded-t-3xl sm:rounded-3xl ${tone === 'paper' ? 'paper' : 'panel bg-forest'} `}
+            initial={{ y: 48, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 48, opacity: 0 }}
+            transition={{ type: 'spring', damping: 28, stiffness: 330 }}
+            className={`flex max-h-[92dvh] w-full ${wide ? 'max-w-[640px]' : 'max-w-[500px]'} flex-col rounded-t-[18px] sm:rounded-[14px] ${
+              paper ? 'bg-papel text-tinta' : 'bg-floresta text-papel ring-1 ring-papel/10'
+            } shadow-folha`}
             style={{ paddingBottom: 'var(--safe-bottom)' }}
           >
-            <div className={`flex items-start justify-between gap-3 border-b-2 px-5 pb-3 pt-4 ${tone === 'paper' ? 'border-graphite/10' : 'border-cyan/20'}`}>
-              <div>
-                {kicker && <p className="kicker">{kicker}</p>}
-                <h2 id={id} className={`title text-2xl ${tone === 'paper' ? 'text-forest' : 'text-cream'}`}>
+            <div className={`flex items-start justify-between gap-3 px-5 pb-3 pt-4 ${paper ? 'border-b border-tinta/10' : 'border-b border-papel/10'}`}>
+              <div className="min-w-0">
+                {label && <p className={`typed ${paper ? 'text-carimbo' : 'text-brilho'}`}>{label}</p>}
+                <h2 id={id} className="h-section text-xl">
                   {title}
                 </h2>
               </div>
               {dismissible && (
-                <button type="button" onClick={onClose} aria-label="Fechar" className={`icon-btn ${tone === 'paper' ? 'border-forest/30 bg-paper text-forest' : ''}`}>
+                <button type="button" onClick={onClose} aria-label="Fechar" className={`icon-btn ${paper ? 'border-tinta/20 text-tinta' : ''}`}>
                   <X size={22} />
                 </button>
               )}
             </div>
             <div className="overflow-y-auto px-5 py-4">{children}</div>
-            {footer && <div className={`border-t-2 px-5 py-3 ${tone === 'paper' ? 'border-graphite/10' : 'border-cyan/20'}`}>{footer}</div>}
+            {footer && <div className={`px-5 py-3 ${paper ? 'border-t border-tinta/10' : 'border-t border-papel/10'}`}>{footer}</div>}
           </motion.div>
         </motion.div>
       )}
@@ -105,17 +125,19 @@ export function Modal({ open, onClose, title, kicker, children, footer, dismissi
   );
 }
 
-export function Toast({ message }: { message: string | null }) {
+/** Aviso curto no topo da tela (anunciado para leitores de tela). */
+export function Toast({ message, tone = 'ouro' }: { message: string | null; tone?: 'ouro' | 'carimbo' | 'confirma' }) {
+  const bg = tone === 'carimbo' ? 'bg-carimbo text-papel' : tone === 'confirma' ? 'bg-confirma text-papel' : 'bg-ouro text-breu';
   return (
-    <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4" style={{ top: 'calc(var(--safe-top) + 76px)' }} aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4" style={{ top: 'calc(var(--safe-top) + 70px)' }} aria-live="polite">
       <AnimatePresence>
         {message && (
           <motion.div
             key={message}
-            initial={{ y: -16, opacity: 0, scale: 0.95 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
+            initial={{ y: -14, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
             exit={{ y: -10, opacity: 0 }}
-            className="rounded-2xl border-2 border-arcade bg-night/95 px-4 py-2 text-center font-title text-lg font-bold uppercase tracking-wide text-arcade shadow-glow-orange"
+            className={`max-w-[440px] rounded-[10px] px-4 py-2 text-center font-display text-base font-bold shadow-folha ${bg}`}
           >
             {message}
           </motion.div>
@@ -125,18 +147,23 @@ export function Toast({ message }: { message: string | null }) {
   );
 }
 
-/** Indicador de dificuldade com patas (não depende só de cor: há texto). */
-export function Difficulty({ level, label }: { level: number; label: string }) {
+/** Carimbo animado (o único momento "barulhento" da interface). */
+export function Stamp({ text, tone, big }: { text: string; tone: 'carimbo' | 'confirma' | 'ouro'; big?: boolean }) {
+  const color = tone === 'carimbo' ? 'border-carimbo text-carimbo' : tone === 'confirma' ? 'border-confirma text-confirma' : 'border-[#8e6f37] text-[#8e6f37]';
   return (
-    <span className="inline-flex items-center gap-1 text-sm font-bold" aria-label={`Dificuldade ${label}`}>
-      {[1, 2, 3].map((i) => (
-        <PawIcon key={i} className={`h-4 w-4 ${i <= level ? 'text-arcade' : 'text-cream/25'}`} />
-      ))}
-      <span className="ml-1 font-title uppercase tracking-wide">{label}</span>
-    </span>
+    <motion.span
+      initial={{ scale: 2.4, opacity: 0, rotate: -18 }}
+      animate={{ scale: 1, opacity: 1, rotate: -8 }}
+      transition={{ type: 'spring', damping: 14, stiffness: 420 }}
+      className={`stamp ${color} ${big ? 'px-5 py-2 text-4xl' : ''}`}
+      aria-hidden="true"
+    >
+      {text}
+    </motion.span>
   );
 }
 
+/** Pata (indicador de dificuldade; acompanhado de texto, não depende só da cor). */
 export function PawIcon({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="currentColor">
@@ -146,5 +173,16 @@ export function PawIcon({ className = '' }: { className?: string }) {
       <ellipse cx="18" cy="9" rx="2.3" ry="3" />
       <path d="M12 10.5c-3.2 0-6.5 4.6-6.5 7.2 0 2 1.6 2.8 3.2 2.8 1.4 0 2.2-.8 3.3-.8s1.9.8 3.3.8c1.6 0 3.2-.8 3.2-2.8 0-2.6-3.3-7.2-6.5-7.2z" />
     </svg>
+  );
+}
+
+export function Difficulty({ level, label }: { level: number; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-sm font-bold" aria-label={`Dificuldade ${label}`}>
+      {[1, 2, 3].map((i) => (
+        <PawIcon key={i} className={`h-4 w-4 ${i <= level ? 'text-ouro' : 'text-current opacity-25'}`} />
+      ))}
+      <span className="ml-1">{label}</span>
+    </span>
   );
 }

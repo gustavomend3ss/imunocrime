@@ -1,52 +1,51 @@
-# Relatório de testes
+# Relatório de testes (versão 3)
 
 ## Testes automatizados (Vitest) — `npm test`
 
-29 testes passando, cobrindo:
+42 testes passando, cobrindo:
 
-- Pontuação máxima calculada dos dados: 1050, 1200 e 1350 (total 3600), igual aos roteiros.
-- Pontuação nunca negativa; dicas (−50), erros (−25) e relações (+100) somados corretamente.
-- Quadro: sequência correta, posições erradas, relações parciais, relações invertidas e sequência incompleta.
-- Cronômetro por timestamps: sobrevive a recarregamentos, para no horário de conclusão e usa o formato MM:SS.
-- Desbloqueio sequencial: só o Caso 001 começa disponível; solucionar libera o próximo.
-- Dicas contextuais (investigação e quadro).
-- Validação e limpeza de nomes; ordenação do ranking com empates.
-- Persistência (sessão e áudio) e tolerância a dados corrompidos.
-- Integridade dos casos: 18 evidências, pré-condições válidas, todas as pistas alcançáveis, desafios solucionáveis, personagens existentes, dados do Caso 003 marcados como simulados e nenhuma imagem quebrada.
+- **Pontuação máxima** calculada a partir dos dados: 2.100, 2.340 e 2.580 por caso e 1.035 na rodada relâmpago (8.055 no total). Um teste lê o script SQL e confere que o servidor usa os mesmos limites.
+- **Partida perfeita** (tudo de primeira, dentro do tempo) atinge exatamente o máximo de cada caso e recebe nota S.
+- **Combo:** sobe 0,25 por acerto seguido até ×2; erros zeram.
+- **Laudos:** acerto de primeira (100 × combo), segunda tentativa (30), erro (−40), resposta revelada depois de dois erros, clique repetido não pune duas vezes, laudo pendente bloqueia o avanço.
+- **Quadro, veredito, dicas e tempo:** +250 / −75, +300 × combo / −150, dica −100, bônus de tempo integral até a referência e zero no dobro; pontuação nunca negativa.
+- **Rodada relâmpago:** pontos com combo, erro, piso zero, resposta repetida e rodada encerrada; 20 afirmações únicas com verdadeiras e falsas; embaralhamento determinístico.
+- **Sessão:** desbloqueio em sequência, fechar o caso trava o tempo e não duplica o bônus, totais e precisão.
+- **Ranking:** ordem (pontos → tempo → precisão), empates e um resultado por nome (ignorando acento e maiúsculas).
+- **Persistência:** sessão v3 salva e recuperada; dados corrompidos e versões antigas ignorados.
+- **Integridade do conteúdo:** 18 pistas, laudos com 3 alternativas e veredito com 4, respostas certas em posições variadas, alfinetes ligados a figuras que existem, figuras dentro do cenário, proporção dos cenários conferida com os arquivos, todas as pistas alcançáveis e nenhuma imagem faltando.
 
-## Testes de ponta a ponta (navegador Chromium, Playwright)
+## Testes de ponta a ponta (Chromium, Playwright)
 
-Um robô jogou a campanha inteira clicando na interface, em cada uma destas resoluções: **320×568, 360×800, 390×844, 430×932, 768×1024 e 1920×1080**.
+Um robô jogou a campanha inteira tocando na interface, em **320×568, 360×800, 390×844, 430×932, 768×1024 e 1920×1080** (nas quatro menores, simulando tela de toque). O roteiro do robô:
 
-Em todas elas:
+| Etapa | O que o robô fez | Pontos esperados | Resultado nas 6 telas |
+|---|---|---|---|
+| Caso 001 | Errou o primeiro laudo uma vez e o quadro uma vez | 1.515 | 1.515 |
+| Caso 002 | Tudo de primeira; recarregou a página no meio | 2.340 | 2.340 (pontos mantidos após recarregar) |
+| Caso 003 | Usou uma dica; resto de primeira | 2.480 | 2.480 |
+| Relâmpago | Acertou as 20 afirmações | 1.035 | 1.035 |
+| Total | — | 7.370 | 7.370 |
 
-- Os três casos foram jogados do início ao fim (introdução, coleta das 18 evidências, painel de análise, lupa, prontuários, gráfico, laboratório, animação, quadro e conclusão).
-- Pontuação conferida: Caso 001 = 975 (1050 − 50 da dica − 25 do erro), Caso 002 = 1175 (1200 − 25 do erro), Caso 003 = 1350.
-- Ao recarregar a página no meio do Caso 001, o cronômetro continuou de onde estava (00:05 → 00:11 depois da espera) e as evidências foram mantidas.
-- Erro no quadro: feedback do roteiro, destaque das posições erradas e penalidade aplicada.
-- Nenhum erro de JavaScript no console e nenhuma rolagem horizontal.
-- Nome com HTML (`Equipe <b>Teste</b>`) foi limpo e exibido como texto.
+Também conferido em todas as telas: laudo pendente sem botão de fechar, nenhum erro de JavaScript no console e nenhuma rolagem horizontal. Num build sem Supabase (modo local), o ranking e o modo telão mostraram o resultado do robô corretamente.
 
-O único erro de rede nesses testes foi a chamada ao Supabase, bloqueada no ambiente de testes (sem acesso à internet externa).
+O único erro de rede foi a chamada ao Supabase, bloqueada no ambiente de testes (sem acesso à internet externa).
 
-## Segurança do ranking (testado direto no banco Supabase)
+## Bugs encontrados e corrigidos nesta versão
 
-Simulando um visitante anônimo:
+1. Botões dourados sem cor: as variantes de botão eram montadas por nome dinâmico e o Tailwind as removia do CSS final. Corrigido com uma lista fixa (`safelist`).
+2. "Próximo caso" pulava a introdução: a tela que estava saindo (animação de saída) ainda reagia à troca de caso e redirecionava. Removida a animação de saída e a regra passou para o roteador.
+3. Ícone sumindo nos botões estreitos (Verdadeiro/Falso em telas pequenas): o ícone encolhia até zero. Ícones agora não encolhem e o texto diminui abaixo de 380 px.
+4. Relatório dizia "todos os laudos certos" mesmo com acerto só na segunda tentativa. Agora lista também esses laudos para revisão.
+5. Dica apontava um alfinete fora da tela no celular. O cenário agora rola até o alfinete indicado e começa um pouco antes do primeiro alfinete.
+6. Imagens "recortadas de forma estranha": o recorte automático anterior apagava partes brancas das figuras (vidro da lupa, gota de saliva, manchas das vacas) e os cenários panorâmicos eram cortados num quadrado. As figuras foram recortadas de novo (segmentação por IA + transparência original) e os cenários passaram a aparecer inteiros.
 
-| Tentativa | Resultado |
-|---|---|
-| Inserir direto na tabela | bloqueado (permission denied) |
-| Pontuação acima do máximo | recusado ("pontuação fora do limite") |
-| Tempo impossível | recusado ("tempo implausível") |
-| Nome com `<b>` | recusado ("caracteres não permitidos") |
-| Envio válido | gravado e visível no ranking |
-| Reenvio em menos de 5 s | recusado ("aguarde alguns segundos") |
-| Reinício com PIN errado | recusado ("PIN incorreto") |
-| Ler o schema privado do PIN | bloqueado |
-| Reinício com PIN correto | ranking zerado |
+## Segurança do ranking
+
+Testado direto no banco na versão anterior (inserção direta bloqueada, pontuação e tempo impossíveis recusados, nome com HTML recusado, PIN errado recusado, schema privado inacessível). A função da versão 3 mantém as mesmas travas e acrescenta: precisão entre 0 e 100 e rodada relâmpago só com os três casos.
 
 ## Não testado neste ambiente
 
-- Áudio em aparelhos reais (o robô não reproduz som). O código segue as regras do Safari/Chrome: o som começa só depois do primeiro toque.
-- Envio real ao ranking a partir do navegador. Depois da publicação na Vercel, solucione um caso e confira se o nome aparece no ranking.
-- iPhone físico (Safari). O layout foi testado em telas do mesmo tamanho; recomenda-se uma partida de teste num iPhone antes da apresentação.
+- Áudio em aparelhos reais (o robô não reproduz som).
+- Envio real ao ranking a partir do navegador publicado (o ambiente de testes não acessa o Supabase). Depois da publicação, feche um caso e confira o nome no ranking.
+- iPhone físico (Safari). O layout foi testado em telas do mesmo tamanho.

@@ -1,57 +1,103 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, MapPin, Play, Target } from 'lucide-react';
+import { MapPin, Play, Stethoscope } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { getCase } from '../data/cases';
+import { BackButton, Button } from '../components/ui';
+import { AudioSettings } from '../components/AudioSettings';
 import { DialogueBox } from '../features/dialogue/DialogueBox';
-import { GameButton } from '../components/ui';
+import { Panorama } from '../features/investigation/Panorama';
+import { formatMMSS, maxScore, PTS } from '../utils/rules';
 
-/** Introdução narrativa obrigatória; o cronômetro só começa em "Começar investigação". */
+/** Briefing: cenário, falas de abertura e as regras de pontuação do caso. O relógio só começa no fim. */
 export function CaseIntro() {
   const { caseId, go, beginCase, track } = useGame();
   const c = getCase(caseId!);
-  const [step, setStep] = useState<'dialogo' | 'missao'>('dialogo');
+  const [step, setStep] = useState<'talk' | 'mission'>('talk');
   useEffect(() => track(c.scenes[0].ambience ?? 'trilha'), [c, track]);
 
-  return (
-    <div className="page">
-      <button type="button" className="icon-btn" onClick={() => go('cases')} aria-label="Voltar aos casos">
-        <ChevronLeft size={24} />
-      </button>
-      <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative overflow-hidden rounded-3xl border-[3px] border-cyan/50">
-        <img src={c.scenes[0].background} alt="" className="h-40 w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-night via-night/30 to-transparent" />
-        <div className="absolute bottom-3 left-3 right-3">
-          <p className="kicker">Caso {c.number} · Chamado</p>
-          <h1 className="title text-4xl text-cream drop-shadow">{c.title}</h1>
-          <p className="flex items-center gap-1 text-sm font-bold text-cream/90">
-            <MapPin size={14} aria-hidden="true" /> {c.location} · Paciente: {c.patient}
-          </p>
-        </div>
-      </motion.div>
-      <p className="paper p-3 text-sm font-semibold">{c.synopsis}</p>
+  const start = () => {
+    beginCase(c.id);
+    go('investigation', c.id);
+  };
 
-      {step === 'dialogo' ? (
-        <DialogueBox lines={c.intro} doneLabel="Ver missão" onDone={() => setStep('missao')} />
+  return (
+    <div className="page-wide max-w-[760px]">
+      <header className="flex items-center gap-2">
+        <BackButton onClick={() => go('cases')} label="Voltar aos dossiês" />
+        <div className="min-w-0 flex-1">
+          <p className="typed text-brilho">Caso {c.number} · chamado</p>
+          <h1 className="h-display text-2xl sm:text-3xl">{c.title}</h1>
+        </div>
+        <AudioSettings />
+      </header>
+
+      <Panorama scene={c.scenes[0]} pins={[]} onPin={() => undefined} maxHeight={360} minHeight={220} />
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-papel/75">
+        <span className="inline-flex items-center gap-1">
+          <MapPin size={14} aria-hidden="true" /> {c.location}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <Stethoscope size={14} aria-hidden="true" /> {c.patient}
+        </span>
+      </p>
+
+      {step === 'talk' ? (
+        <DialogueBox lines={c.intro} onDone={() => setStep('mission')} doneLabel="Ver a missão" />
       ) : (
-        <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="panel flex flex-col gap-3 p-4">
-          <p className="kicker flex items-center gap-2">
-            <Target size={16} aria-hidden="true" /> Missão
-          </p>
-          <p className="text-lg font-bold leading-snug">{c.mission}</p>
-          <ul className="text-sm font-semibold text-cream/85">
-            <li>• Primeira coleta de cada evidência: +50 pontos.</li>
-            <li>• Relação correta no quadro: +100 · caso solucionado: +500.</li>
-            <li>• Dica: −50 · erro no quadro: −25.</li>
-            <li>• O cronômetro começa agora e não há limite de tempo.</li>
-          </ul>
-          <GameButton block icon={<Play size={24} fill="currentColor" />} sound="transicao" className="min-h-[60px] text-2xl" onClick={() => {
-            beginCase(c.id);
-            go('investigation', c.id);
-          }}>
-            Começar investigação
-          </GameButton>
-        </motion.div>
+        <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="folha flex flex-col gap-4 p-5">
+          <div>
+            <p className="typed text-carimbo">Missão</p>
+            <p className="mt-1 text-lg leading-snug">{c.mission}</p>
+          </div>
+          <div>
+            <h2 className="h-section mb-2">Como os pontos funcionam aqui</h2>
+            <table className="w-full text-sm">
+              <tbody className="[&_td]:py-1.5 [&_tr]:border-b [&_tr]:border-tinta/10">
+                <tr>
+                  <td>Pista registrada</td>
+                  <td className="num text-right font-bold text-confirma">+{PTS.pista}</td>
+                </tr>
+                <tr>
+                  <td>Laudo certo de primeira (multiplica pelo combo, até ×2)</td>
+                  <td className="num text-right font-bold text-confirma">+{PTS.laudo}</td>
+                </tr>
+                <tr>
+                  <td>Laudo certo na segunda tentativa</td>
+                  <td className="num text-right font-bold text-confirma">+{PTS.laudoSegunda}</td>
+                </tr>
+                <tr>
+                  <td>Laudo errado (zera o combo)</td>
+                  <td className="num text-right font-bold text-carimbo">{PTS.laudoErro}</td>
+                </tr>
+                <tr>
+                  <td>Quadro montado / cada conferência errada</td>
+                  <td className="num text-right font-bold">
+                    <span className="text-confirma">+{PTS.quadro}</span> / <span className="text-carimbo">{PTS.quadroErro}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Veredito certo de primeira (× combo) / errado</td>
+                  <td className="num text-right font-bold">
+                    <span className="text-confirma">+{PTS.veredito}</span> / <span className="text-carimbo">{PTS.vereditoErro}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Dica</td>
+                  <td className="num text-right font-bold text-carimbo">{PTS.dica}</td>
+                </tr>
+                <tr>
+                  <td>Bônus de tempo (integral até {formatMMSS(c.parMs)}, zera no dobro)</td>
+                  <td className="num text-right font-bold text-confirma">até +{PTS.tempoMax}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="num mt-2 text-sm text-tinta/70">Pontuação máxima do caso: {maxScore(c)}.</p>
+          </div>
+          <Button block icon={<Play size={18} />} onClick={start} sound="transicao">
+            Começar: o cronômetro dispara agora
+          </Button>
+        </motion.section>
       )}
     </div>
   );

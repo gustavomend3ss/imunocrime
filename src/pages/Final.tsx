@@ -1,75 +1,123 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { BarChart3, Home } from 'lucide-react';
+import { BarChart3, Home, Zap } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { A } from '../data/assets';
+import { BLITZ } from '../data/blitz';
 import { CASES } from '../data/cases';
 import { CountUp } from '../components/CountUp';
-import { GameButton } from '../components/ui';
+import { Button, Stamp } from '../components/ui';
 import { SubmitStatus } from '../features/ranking/SubmitStatus';
-import { caseScore, elapsedMs, formatMMSS, sessionTotals } from '../utils/rules';
+import { fetchRanking } from '../services/ranking';
+import { blitzMax, caseScore, elapsedMs, formatMMSS, grade, maxScore, sessionTotals } from '../utils/rules';
 
 const SUMMARY = [
-  { title: 'Defesa natural', text: 'A pele é barreira física e a imunidade inata reconhece a agressão, gerando inflamação local — sem garantir a eliminação do parasito.' },
-  { title: 'Hipersensibilidade', text: 'Em um animal sensibilizado, IgE nos mastócitos e nova exposição aos antígenos liberam mediadores: poucas pulgas, sintomas intensos.' },
-  { title: 'Imunidade induzida', text: 'Exposição anterior e vacinas (como Bm86) estimulam respostas adaptativas; a vacina pode ajudar no controle, mas não é proteção absoluta.' },
+  { title: 'Defesa natural', text: 'A pele é barreira física e a imunidade inata reconhece a agressão, gerando inflamação local, sem garantir a eliminação do parasito.' },
+  { title: 'Hipersensibilidade', text: 'Num animal sensibilizado, IgE nos mastócitos e nova exposição aos antígenos liberam mediadores: poucas pulgas, sintomas intensos.' },
+  { title: 'Imunidade induzida', text: 'Exposição anterior e vacinas (como a Bm86) estimulam respostas adaptativas; a vacina ajuda no controle, mas não é proteção absoluta.' },
 ];
 
+/** Resultado da campanha: pontos, nota geral, posição no ranking e resumo do conteúdo. */
 export function Final() {
-  const { session, go, sfx, track } = useGame();
+  const { session, go, sfx, track, submitState } = useGame();
+  const [position, setPosition] = useState<{ pos: number; of: number } | null>(null);
+
   useEffect(() => {
     track('trilha');
     sfx('vitoria');
   }, [sfx, track]);
+
+  useEffect(() => {
+    if (!session || submitState === 'sending') return;
+    let alive = true;
+    fetchRanking()
+      .then((rows) => {
+        const me = rows.find((r) => r.session_id === session.sessionId);
+        if (alive && me) setPosition({ pos: me.position, of: rows.length });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [session, submitState]);
+
   if (!session) return null;
   const t = sessionTotals(session, Date.now());
+  const max = CASES.reduce((s, c) => s + maxScore(c), 0) + blitzMax(BLITZ.length);
+  const g = grade(t.score, max);
 
   return (
-    <div className="page items-stretch">
-      <div className="flex flex-col items-center text-center">
-        <motion.img src={A.objects.trofeu} alt="Troféu" className="h-36 w-auto drop-shadow-[0_0_30px_rgba(255,173,32,.6)]" initial={{ y: -40, scale: 0.5, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 12 }} />
-        <p className="kicker mt-2">Campanha concluída</p>
-        <h1 className="title text-4xl">{session.player}</h1>
-        <p className="font-semibold text-cream/85">Investigador(a) imunológico(a) · 3 casos solucionados</p>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="panel flex flex-col items-center p-3">
-          <span className="title text-4xl text-arcade"><CountUp value={t.score} /></span>
-          <span className="text-xs font-bold uppercase text-cream/70">pontos de 3.600</span>
+    <div className="page">
+      <section className="folha relative overflow-hidden p-5">
+        <p className="typed text-carimbo">Campanha concluída</p>
+        <h1 className="h-display mt-1 text-3xl">{session.player}</h1>
+        <div className="mt-4 flex items-end justify-between gap-3">
+          <div>
+            <p className="h-display num text-5xl">
+              <CountUp value={t.score} />
+            </p>
+            <p className="num text-sm text-tinta/70">pontos de {max} possíveis</p>
+          </div>
+          <Stamp text={g} tone={g === 'S' || g === 'A' ? 'confirma' : g === 'D' ? 'carimbo' : 'ouro'} big />
         </div>
-        <div className="panel flex flex-col items-center p-3">
-          <span className="title text-4xl">{formatMMSS(t.timeMs)}</span>
-          <span className="text-xs font-bold uppercase text-cream/70">tempo total</span>
-        </div>
-      </div>
-      <div className="grid grid-cols-3 gap-2">
+        {position && (
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 flex items-center gap-2 font-display text-lg font-bold">
+            <img src={position.pos === 1 ? A.objects.medalhaOuro : position.pos === 2 ? A.objects.medalhaPrata : position.pos === 3 ? A.objects.medalhaBronze : A.objects.trofeu} alt="" className="h-9 w-auto" />
+            {position.pos}º lugar de {position.of} no ranking da turma
+          </motion.p>
+        )}
+      </section>
+
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        {[
+          ['Tempo total', formatMMSS(t.timeMs)],
+          ['Precisão', `${t.accuracy}%`],
+          ['Dicas', String(t.hints)],
+        ].map(([k, v]) => (
+          <div key={k} className="mesa px-2 py-2.5">
+            <dt className="text-xs text-papel/60">{k}</dt>
+            <dd className="num font-display text-xl font-bold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <ul className="grid grid-cols-3 gap-2">
         {CASES.map((c) => {
           const p = session.cases[c.id];
+          const sc = caseScore(p);
           return (
-            <div key={c.id} className="paper flex flex-col items-center p-2 text-center">
+            <li key={c.id} className="folha-kraft relative flex flex-col items-center p-2 text-center">
               <img src={c.cover} alt="" className="h-12 w-auto" />
-              <span className="title text-lg text-forest">Caso {c.number}</span>
-              <span className="text-xs font-bold">{caseScore(p)} pts · {formatMMSS(elapsedMs(p, Date.now()))}</span>
-            </div>
+              <span className="typed text-xs">Caso {c.number}</span>
+              <span className="num text-sm font-bold">{sc}</span>
+              <span className="num text-xs text-tinta/70">{formatMMSS(elapsedMs(p, Date.now()))}</span>
+              {p.status === 'solved' && <span className="stamp absolute right-1 top-1 border-carimbo px-1.5 py-0.5 text-base text-carimbo">{grade(sc, maxScore(c))}</span>}
+            </li>
           );
         })}
-      </div>
-      <section className="panel flex flex-col gap-2 p-4">
-        <p className="kicker">Conhecimento adquirido</p>
+      </ul>
+      {!session.blitz.done && (
+        <Button block variant="lamina" icon={<Zap size={18} />} onClick={() => go('blitz')}>
+          Fazer a rodada relâmpago (até {blitzMax(BLITZ.length)} pontos)
+        </Button>
+      )}
+
+      <section className="mesa flex flex-col gap-3 p-4">
+        <h2 className="h-section">O que você investigou</h2>
         {SUMMARY.map((s) => (
           <div key={s.title}>
-            <strong className="font-title text-lg uppercase text-cyan">{s.title}</strong>
-            <p className="text-sm font-semibold">{s.text}</p>
+            <strong className="font-display font-bold text-brilho">{s.title}</strong>
+            <p className="text-sm leading-snug text-papel/85">{s.text}</p>
           </div>
         ))}
       </section>
       <SubmitStatus />
-      <GameButton block icon={<BarChart3 size={22} />} className="min-h-[60px] text-2xl" onClick={() => go('ranking')}>
-        Visualizar ranking
-      </GameButton>
-      <GameButton variant="ghost" block icon={<Home size={20} />} onClick={() => go('menu')}>
+      <Button block icon={<BarChart3 size={20} />} onClick={() => go('ranking')}>
+        Ver ranking da turma
+      </Button>
+      <Button variant="linha" block icon={<Home size={18} />} onClick={() => go('menu')}>
         Menu principal
-      </GameButton>
+      </Button>
     </div>
   );
 }

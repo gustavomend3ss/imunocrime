@@ -2,6 +2,7 @@ import type { CaseData } from '../../types/game';
 import { A } from '../assets';
 
 // Fonte: roteiro "ImunoCrime_Caso_001.pdf" (O invasor silencioso).
+// Laudos e veredito foram escritos a partir dos textos do roteiro, sem extrapolar o conteúdo científico.
 export const caso001: CaseData = {
   id: 'caso-001',
   number: '001',
@@ -9,9 +10,9 @@ export const caso001: CaseData = {
   difficulty: 'facil',
   difficultyLabel: 'Fácil',
   theme: 'Imunidade natural',
-  patient: 'Bento • bovino',
+  patient: 'Bento, bovino',
   location: 'Fazenda Boa Esperança',
-  duration: '3–5 min',
+  parMs: 5 * 60_000,
   cover: A.animals.bento,
   synopsis:
     'Bento apresenta carrapatos aderidos à pele e pequenas regiões de irritação. O desafio é descobrir como o organismo percebe a agressão e inicia uma resposta de defesa.',
@@ -25,16 +26,17 @@ export const caso001: CaseData = {
       text: 'Notei esses carrapatos no pelo de Bento e algumas áreas avermelhadas. Não sei se o problema é só a picada ou se o corpo dele está reagindo.',
     },
   ],
-  mission: 'Colete cinco evidências e reconstrua a sequência que liga a fixação do parasito à inflamação local.',
+  mission: 'Colete cinco evidências, acerte os laudos e reconstrua a sequência que liga a fixação do parasito à inflamação local.',
   scenes: [
     {
       id: 'curral',
       name: 'Curral',
       background: A.scenarios.fazendaBE,
+      ratio: 2.45,
       ambience: 'rural',
       sprites: [
-        { id: 'produtor', image: A.characters.produtorBE, alt: 'Produtor rural da Fazenda Boa Esperança', left: 2, bottom: 4, width: 22, z: 2 },
-        { id: 'bento', image: A.animals.bento, alt: 'Bento, bovino com carrapatos', left: 25, bottom: 6, width: 74, z: 1 },
+        { id: 'produtor', image: A.characters.produtorBE, alt: 'Produtor rural da Fazenda Boa Esperança', left: 27, bottom: 5, height: 74, z: 2 },
+        { id: 'bento', image: A.animals.bento, alt: 'Bento, bovino com carrapatos', left: 41, bottom: 3, height: 64, z: 1 },
       ],
     },
   ],
@@ -51,10 +53,20 @@ export const caso001: CaseData = {
         marker: A.evidence.carrapato,
         image: A.animals.bento,
         imageAlt: 'Bento visto de perto',
-        target: { x: 46, y: 52, r: 10 },
+        target: { x: 46, y: 50, r: 10 },
         instruction: 'Arraste a lupa sobre o corpo de Bento até encontrar o parasito.',
       },
-      hotspots: [{ sceneId: 'curral', x: 55, y: 58, label: 'Examinar o pelo de Bento com a lupa', icon: 'lupa' }],
+      hotspots: [{ sceneId: 'curral', on: 'bento', x: 45, y: 42, label: 'Examinar o pelo de Bento com a lupa', icon: 'lupa' }],
+      laudo: {
+        prompt: 'O que a fixação do carrapato provoca na pele de Bento?',
+        options: [
+          'Pode lesar a barreira cutânea e expor o organismo a componentes do parasito.',
+          'Faz o organismo produzir imediatamente anticorpos IgE contra o carrapato.',
+          'Elimina o parasito por meio da vermelhidão.',
+        ],
+        answer: 0,
+        explain: 'O carrapato se fixa para se alimentar, e essa fixação agride a pele, que é a primeira barreira física do organismo.',
+      },
     },
     {
       id: 'E02',
@@ -64,7 +76,13 @@ export const caso001: CaseData = {
       imageAlt: 'Área de pele avermelhada',
       requires: ['E01'],
       interaction: { kind: 'inspect', image: A.evidence.vermelhidao, imageAlt: 'Área de pele avermelhada', action: 'Registrar a área irritada' },
-      hotspots: [{ sceneId: 'curral', x: 76, y: 50, label: 'Tocar na área irritada', icon: 'toque' }],
+      hotspots: [{ sceneId: 'curral', on: 'bento', x: 74, y: 38, label: 'Tocar na área irritada', icon: 'toque' }],
+      laudo: {
+        prompt: 'A vermelhidão no local da picada indica, por si só, que…',
+        options: ['Bento tem alergia ao carrapato.', 'há uma resposta inflamatória local compatível com a agressão.', 'a imunidade de Bento já eliminou todos os parasitos.'],
+        answer: 1,
+        explain: 'Vermelhidão é compatível com inflamação local. Ela não prova hipersensibilidade (alergia) e não garante a eliminação do parasito.',
+      },
     },
     {
       id: 'E03',
@@ -76,6 +94,16 @@ export const caso001: CaseData = {
       interaction: { kind: 'inspect', image: A.diagrams.peleCarrapato, imageAlt: 'Ilustração didática: camadas da pele com carrapato fixado', action: 'Analisar a ampliação', animation: 'pele' },
       hotspots: [],
       panel: { label: 'Ampliação da pele', icon: 'microscopio' },
+      laudo: {
+        prompt: 'Qual é o papel da pele nesta investigação?',
+        options: [
+          'Produzir anticorpos específicos contra o carrapato.',
+          'Nenhum: a pele não participa da defesa.',
+          'Ser uma barreira física que, quando lesada, permite contato com componentes do parasito.',
+        ],
+        answer: 2,
+        explain: 'A pele é uma barreira física. Quando o carrapato a lesa, o organismo entra em contato com componentes do parasito.',
+      },
     },
     {
       id: 'E04',
@@ -87,6 +115,16 @@ export const caso001: CaseData = {
       interaction: { kind: 'inspect', image: A.diagrams.inflamacao, imageAlt: 'Ilustração didática: células inflamatórias recrutadas', action: 'Observar as células', animation: 'celulas' },
       hotspots: [],
       panel: { label: 'Ficha de células', icon: 'celula' },
+      laudo: {
+        prompt: 'Neste caso, o que reage primeiro à agressão do carrapato?',
+        options: [
+          'Linfócitos de memória criados por uma vacina.',
+          'Mecanismos da imunidade inata, que recrutam células inflamatórias.',
+          'Anticorpos IgE ligados a mastócitos.',
+        ],
+        answer: 1,
+        explain: 'O reconhecimento do dano e de componentes do parasito ativa mecanismos inatos, antes de qualquer resposta adaptativa específica.',
+      },
     },
     {
       id: 'E05',
@@ -101,7 +139,13 @@ export const caso001: CaseData = {
         lines: ['Notei esses carrapatos no pelo de Bento e algumas áreas avermelhadas.', 'Não sei se o problema é só a picada ou se o corpo dele está reagindo.'],
         archiveLabel: 'Arquivar relato',
       },
-      hotspots: [{ sceneId: 'curral', x: 13, y: 56, label: 'Conversar com o produtor', icon: 'fala' }],
+      hotspots: [{ sceneId: 'curral', on: 'produtor', x: 50, y: 30, label: 'Conversar com o produtor', icon: 'fala' }],
+      laudo: {
+        prompt: 'O que o relato do produtor permite concluir?',
+        options: ['Ele confirma o mecanismo imunológico.', 'Ele prova que Bento é alérgico.', 'Ele contextualiza o caso, mas não confirma sozinho o mecanismo.'],
+        answer: 2,
+        explain: 'O relato descreve o que foi observado (carrapatos e irritação). Para explicar o mecanismo são necessárias as outras evidências.',
+      },
     },
   ],
   analysis: {
@@ -125,6 +169,17 @@ export const caso001: CaseData = {
     solution: ['c1', 'c2', 'c3', 'c4'],
     wrongFeedback: 'Ainda não. O carrapato precisa se fixar e agredir a barreira antes que a sequência de reconhecimento e inflamação faça sentido.',
     hints: ['Observe o evento inicial na pele.', 'A inflamação é uma consequência da resposta, não o primeiro acontecimento.'],
+  },
+  verdict: {
+    prompt: 'Qual conclusão explica o caso de Bento?',
+    options: [
+      'Bento tem hipersensibilidade do tipo I, comprovada pela vermelhidão.',
+      'A agressão do carrapato ativa a defesa inata e causa inflamação local, que nem sempre elimina o parasito.',
+      'A inflamação garante que todos os carrapatos serão eliminados.',
+      'Anticorpos produzidos por vacinação causaram a irritação da pele.',
+    ],
+    answer: 1,
+    explain: 'O organismo reage à agressão por mecanismos de defesa inata. Isso pode causar inflamação, mas nem sempre basta para eliminar o parasito, e vermelhidão não prova alergia.',
   },
   conclusion: {
     summary:

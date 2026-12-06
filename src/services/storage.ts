@@ -10,9 +10,9 @@ export interface KV {
 }
 
 export const KEYS = {
-  session: 'imunocrime:v2:session',
-  audio: 'imunocrime:v2:audio',
-  localRanking: 'imunocrime:v2:ranking-local',
+  session: 'imunocrime:v3:session',
+  audio: 'imunocrime:v3:audio',
+  localRanking: 'imunocrime:v3:ranking-local',
 } as const;
 
 export const DEFAULT_AUDIO: AudioPrefs = { muted: false, music: 0.35, sfx: 0.7 };
@@ -53,7 +53,7 @@ export function createStore(kv: KV) {
   return {
     getSession(): Session | null {
       const s = read<Session | null>(KEYS.session, null);
-      return s && s.version === 2 && typeof s.sessionId === 'string' && s.cases ? s : null;
+      return s && s.version === 3 && typeof s.sessionId === 'string' && s.cases && s.blitz ? s : null;
     },
     saveSession: (s: Session) => write(KEYS.session, s),
     clearSession: () => {

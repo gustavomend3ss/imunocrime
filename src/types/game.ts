@@ -5,7 +5,9 @@ export type CaseId = 'caso-001' | 'caso-002' | 'caso-003';
 export type Difficulty = 'facil' | 'media' | 'dificil';
 export type CaseStatus = 'locked' | 'available' | 'in_progress' | 'solved';
 
-/** Personagem que fala nos diálogos. */
+/** Etapas de um caso, na ordem em que o jogador passa por elas. */
+export type Phase = 'investigacao' | 'analise' | 'quadro' | 'veredito' | 'concluido';
+
 export interface Character {
   id: string;
   name: string;
@@ -14,18 +16,21 @@ export interface Character {
 }
 
 export interface DialogueLine {
-  speaker: string; // id do personagem
+  speaker: string;
   text: string;
 }
 
-/** Imagem posicionada sobre o cenário (em % da largura/altura da área do cenário). */
+/**
+ * Imagem posicionada sobre o cenário. left em % da largura; bottom e height em % da altura
+ * (o cenário é exibido inteiro, na proporção original, sem recorte).
+ */
 export interface Sprite {
   id: string;
   image: string;
   alt: string;
   left: number;
   bottom: number;
-  width: number;
+  height: number;
   z?: number;
   flip?: boolean;
 }
@@ -34,20 +39,24 @@ export interface Scene {
   id: string;
   name: string;
   background: string;
+  /** Largura ÷ altura do arquivo do cenário. */
+  ratio: number;
   ambience: 'rural' | 'laboratorio' | null;
   sprites: Sprite[];
-  /** A cena só aparece depois que esta evidência for coletada. */
   unlockAfter?: string;
 }
 
-/** Ponto tocável no cenário. Coordenadas do centro, em % da área do cenário. */
+/**
+ * Ponto tocável. Com `on`, x/y são % da caixa do sprite indicado (acompanha a figura);
+ * sem `on`, são % do cenário.
+ */
 export interface Hotspot {
   sceneId: string;
+  on?: string;
   x: number;
   y: number;
   label: string;
   icon: 'lupa' | 'toque' | 'fala' | 'documento';
-  /** Aba inicial para fichas com várias páginas (prontuários do Caso 003). */
   tab?: string;
 }
 
@@ -60,19 +69,26 @@ export type Interaction =
   | { kind: 'records'; animals: { id: string; name: string; image: string; fields: { label: string; value: string }[] }[] }
   | { kind: 'chart'; bars: { label: string; value: number; image: string }[]; unit: string; note: string };
 
+/** Pergunta de múltipla escolha. `answer` é o índice da alternativa correta. */
+export interface Question {
+  prompt: string;
+  options: string[];
+  answer: number;
+  explain: string;
+}
+
 export interface Evidence {
-  id: string; // "E01"
+  id: string;
   title: string;
-  /** Texto revelado ao coletar (dos roteiros). */
   text: string;
   image: string;
   imageAlt: string;
-  /** Evidências que precisam ser coletadas antes (condições dos roteiros). */
   requires: string[];
   interaction: Interaction;
-  /** Onde a pista é encontrada: no cenário ou no painel de análise. */
   hotspots: Hotspot[];
   panel?: { label: string; icon: string };
+  /** Laudo: pergunta respondida logo depois de coletar a pista. */
+  laudo: Question;
 }
 
 export interface ChallengeCard {
@@ -82,7 +98,6 @@ export interface ChallengeCard {
   image: string;
 }
 
-/** Desafio final: reconstruir a sequência no quadro investigativo. */
 export interface Challenge {
   intro: string;
   cards: ChallengeCard[];
@@ -106,7 +121,8 @@ export interface CaseData {
   theme: string;
   patient: string;
   location: string;
-  duration: string;
+  /** Tempo de referência (ms): até ele o bônus de tempo é integral. */
+  parMs: number;
   cover: string;
   synopsis: string;
   intro: DialogueLine[];
@@ -115,35 +131,83 @@ export interface CaseData {
   evidence: Evidence[];
   analysis: { lines: DialogueLine[]; animation: DidacticKind; caption: string };
   challenge: Challenge;
+  /** Veredito final: a conclusão que explica o caso. */
+  verdict: Question;
   conclusion: { summary: string; helena: string; limit: string };
   archive?: { title: string; entries: ArchiveEntry[]; helena: string };
   learning: string[];
   nextCaseId?: CaseId;
 }
 
-/** Progresso de um caso (salvo no LocalStorage). */
+/** Linha do extrato de pontos (permite mostrar de onde veio cada ponto). */
+export type LedgerKind =
+  | 'pista'
+  | 'laudo'
+  | 'laudo-erro'
+  | 'dica'
+  | 'quadro'
+  | 'quadro-erro'
+  | 'veredito'
+  | 'veredito-erro'
+  | 'tempo';
+
+export interface LedgerEntry {
+  kind: LedgerKind;
+  ref?: string;
+  pts: number;
+}
+
+/** Resultado de uma pergunta (laudo ou veredito). */
+export interface AnswerRecord {
+  picks: number[];
+  correct: boolean;
+  done: boolean;
+}
+
 export interface CaseProgress {
   status: CaseStatus;
+  phase: Phase;
   introDone: boolean;
   startedAt?: number;
   endedAt?: number;
   evidence: string[];
-  relationsScored: string[];
-  errors: number;
-  hints: number;
-  boardOpened: boolean;
-  analysisSeen: boolean;
+  laudos: Record<string, AnswerRecord>;
+  verdict?: AnswerRecord;
+  boardErrors: number;
+  boardSolved: boolean;
   attempt: string[];
+  hints: number;
+  boardHints: number;
+  /** Acertos seguidos de primeira (alimenta o multiplicador). */
+  streak: number;
+  bestStreak: number;
+  hits: number;
+  misses: number;
+  ledger: LedgerEntry[];
   flags: Record<string, string[]>;
 }
 
+export interface BlitzAnswer {
+  id: string;
+  pick: boolean;
+  correct: boolean;
+}
+
+export interface BlitzProgress {
+  done: boolean;
+  startedAt?: number;
+  answers: BlitzAnswer[];
+  score: number;
+  bestStreak: number;
+}
+
 export interface Session {
-  version: 2;
+  version: 3;
   sessionId: string;
   player: string;
   createdAt: number;
   cases: Record<CaseId, CaseProgress>;
-  lastSubmittedCases?: number;
+  blitz: BlitzProgress;
 }
 
 export interface RankingEntry {
@@ -153,17 +217,16 @@ export interface RankingEntry {
   score: number;
   total_time_ms: number;
   hints_used: number;
+  accuracy: number;
+  blitz_done: boolean;
   completed_at: string;
 }
 
-export interface CaseResult {
-  caseId: CaseId;
-  score: number;
-  timeMs: number;
-  evidenceFound: number;
-  evidenceTotal: number;
-  hints: number;
-  errors: number;
+export interface BlitzItem {
+  id: string;
+  text: string;
+  truth: boolean;
+  explain: string;
 }
 
 export interface AudioPrefs {

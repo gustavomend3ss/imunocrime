@@ -1,96 +1,141 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { BookOpen, ChevronLeft, ClipboardList, FlaskConical, Lightbulb, Lock, Microscope, Trophy } from 'lucide-react';
+import { BookOpen, Droplet, FileClock, FlaskConical, Lightbulb, Lock, Microscope, ScrollText, ShieldQuestion } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { preloadImages } from '../data/assets';
 import { caseImages, getCase } from '../data/cases';
-import { GameButton, Modal, Toast } from '../components/ui';
+import { BackButton, Button, Sheet, Toast } from '../components/ui';
 import { AudioSettings } from '../components/AudioSettings';
 import { DialogueBox } from '../features/dialogue/DialogueBox';
-import { EvidenceModal } from '../features/evidence/EvidenceModal';
+import { EvidenceSheet } from '../features/evidence/EvidenceSheet';
 import { Didactic } from '../features/investigation/Didactic';
-import { SceneView } from '../features/investigation/SceneView';
+import { Panorama, type PinView } from '../features/investigation/Panorama';
 import { SequenceBoard } from '../features/investigation/SequenceBoard';
-import { CaseTimer } from '../features/timer/CaseTimer';
-import type { Evidence, Hotspot } from '../types/game';
-import { boardUnlocked, caseScore, checkSequence, isAvailable, nextHint, POINTS } from '../utils/rules';
+import { CaseTimer, ScoreTag } from '../features/hud/Hud';
+import { QuestionCard, type LastOutcome } from '../features/quiz/QuestionCard';
+import type { CaseProgress, Evidence, Phase } from '../types/game';
+import {
+  answerLaudo,
+  answerVerdict,
+  applyHint,
+  caseScore,
+  collectEvidence,
+  investigationDone,
+  isAvailable,
+  nextHint,
+  pendingLaudo,
+  PTS,
+  submitBoard,
+} from '../utils/rules';
+
+const STEPS: { id: Phase; label: string }[] = [
+  { id: 'investigacao', label: 'Pistas' },
+  { id: 'analise', label: 'Análise' },
+  { id: 'quadro', label: 'Quadro' },
+  { id: 'veredito', label: 'Veredito' },
+];
+
+const PANEL_ICON: Record<string, typeof Microscope> = { microscopio: Microscope, celula: FlaskConical, gota: Droplet, anticorpo: ShieldQuestion, historico: FileClock };
 
 export function Investigation() {
   const { caseId, session, updateCase, solve, go, sfx, track } = useGame();
   const data = getCase(caseId!);
   const p = session!.cases[data.id];
+  const seed = session!.sessionId;
+  const phase: Phase = p.phase;
+
   const [sceneId, setSceneId] = useState(data.scenes[0].id);
   const [open, setOpen] = useState<{ ev: Evidence; tab?: string } | null>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
   const [hint, setHint] = useState<{ asking: boolean; text?: string } | null>(null);
   const [hinted, setHinted] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; tone: 'ouro' | 'carimbo' | 'confirma' } | null>(null);
   const [wrong, setWrong] = useState<number[]>([]);
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const [solving, setSolving] = useState(false);
+  const [verdictLast, setVerdictLast] = useState<LastOutcome | null>(null);
+  const [closing, setClosing] = useState(false);
 
   const scene = data.scenes.find((s) => s.id === sceneId)!;
-  const phase = p.boardOpened ? (p.analysisSeen ? 'quadro' : 'analise') : 'investigacao';
   const score = caseScore(p);
-  const allFound = boardUnlocked(data, p);
-  const availableIds = data.evidence.filter((e) => isAvailable(e, p.evidence)).map((e) => e.id).join(',');
-  const prevAvail = useRef(availableIds);
+  const done = investigationDone(data, p);
+  const pending = pendingLaudo(data, p);
+  const availableKey = data.evidence.filter((e) => isAvailable(e, p.evidence)).map((e) => e.id).join(',');
+  const prevAvail = useRef(availableKey);
+
+  const flash = useCallback((msg: string, tone: 'ouro' | 'carimbo' | 'confirma' = 'ouro') => {
+    setToast({ msg, tone });
+    window.setTimeout(() => setToast((t) => (t?.msg === msg ? null : t)), 2200);
+  }, []);
+
+  const update = (fn: (cp: CaseProgress) => CaseProgress) => updateCase(data.id, fn);
 
   useEffect(() => {
     track(phase === 'investigacao' ? scene.ambience : 'trilha');
   }, [phase, scene.ambience, track]);
 
-  // Avisa quando uma nova pista é liberada pelas condições do roteiro
+  // Nova pista liberada pelas condições do roteiro
   useEffect(() => {
-    if (prevAvail.current !== availableIds && availableIds.length > prevAvail.current.length) {
+    if (availableKey.length > prevAvail.current.length) {
       sfx('notificacao');
-      flash('Nova pista disponível!');
+      flash('Nova pista liberada no dossiê');
     }
-    prevAvail.current = availableIds;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [availableIds]);
+    prevAvail.current = availableKey;
+  }, [availableKey, sfx, flash]);
+
+  // Laudo pendente (ex.: a página foi recarregada no meio da pergunta) reabre sozinho
+  useEffect(() => {
+    if (pending && !open && phase === 'investigacao') setOpen({ ev: pending });
+  }, [pending, open, phase]);
 
   useEffect(() => {
-    if (allFound && data.nextCaseId) preloadImages(caseImages(getCase(data.nextCaseId)));
-  }, [allFound, data.nextCaseId]);
+    if (done && data.nextCaseId) preloadImages(caseImages(getCase(data.nextCaseId)));
+  }, [done, data.nextCaseId]);
 
-  const flash = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 1800);
-  };
-
-  const spots = useMemo(
+  const pins: PinView[] = useMemo(
     () =>
       data.evidence.flatMap((e) =>
-        isAvailable(e, p.evidence) ? e.hotspots.filter((h) => h.sceneId === sceneId).map((h) => ({ evidence: e, hotspot: h, found: p.evidence.includes(e.id) })) : [],
+        isAvailable(e, p.evidence)
+          ? e.hotspots
+              .filter((h) => h.sceneId === sceneId)
+              .map((h, i) => ({ key: `${e.id}-${i}`, hotspot: h, found: p.evidence.includes(e.id), hinted: hinted === e.id, label: h.label }))
+          : [],
       ),
-    [data, p.evidence, sceneId],
+    [data, p.evidence, sceneId, hinted],
   );
+  const evidenceOf = (pin: PinView) => data.evidence.find((e) => e.hotspots.includes(pin.hotspot))!;
   const panelItems = data.evidence.filter((e) => e.panel);
-  const panelPending = panelItems.filter((e) => isAvailable(e, p.evidence) && !p.evidence.includes(e.id)).length;
 
-  const openSpot = (e: Evidence, h?: Hotspot) => {
+  const openEvidence = (e: Evidence, tab?: string) => {
+    if (pending && pending.id !== e.id) {
+      flash(`Responda primeiro o laudo da pista ${pending.id}`, 'carimbo');
+      setOpen({ ev: pending });
+      return;
+    }
     sfx(e.interaction.kind === 'talk' ? 'papel' : 'pasta');
-    setHinted(null);
-    setOpen({ ev: e, tab: h?.tab });
+    if (hinted === e.id) setHinted(null);
+    setOpen({ ev: e, tab });
   };
 
-  const collect = (id: string) => {
-    updateCase(data.id, (cp) => (cp.evidence.includes(id) ? cp : { ...cp, evidence: [...cp.evidence, id] }));
-    flash(`Evidência coletada +${POINTS.evidence}`);
+  const collect = (id: string) => update((cp) => collectEvidence(cp, id));
+
+  const answer = (ev: Evidence, pick: number): LastOutcome | null => {
+    const out = answerLaudo(session!.cases[data.id], ev, pick);
+    if (out.progress === session!.cases[data.id]) return null;
+    updateCase(data.id, () => out.progress);
+    sfx(out.correct ? 'carimbo' : 'erro');
+    return { correct: out.correct, pts: out.pts, mult: out.mult };
   };
 
-  const askHint = () => {
-    sfx('notificacao');
-    setHint({ asking: true });
+  const goPhase = (ph: Phase) => {
+    sfx('transicao');
+    update((cp) => ({ ...cp, phase: ph }));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const confirmHint = () => {
-    const boardHints = p.flags.boardHints ?? [];
-    const h = nextHint(data, p, phase === 'quadro' ? 'quadro' : 'investigacao', boardHints.length);
-    updateCase(data.id, (cp) => ({ ...cp, hints: cp.hints + 1, flags: phase === 'quadro' ? { ...cp.flags, boardHints: [...(cp.flags.boardHints ?? []), h.text] } : cp.flags }));
+    const where = phase === 'quadro' ? 'quadro' : 'investigacao';
+    const h = nextHint(data, p, where);
+    update((cp) => applyHint(cp, where));
     setHint({ asking: false, text: h.text });
     if (h.target) {
       const ev = data.evidence.find((e) => e.id === h.target);
@@ -101,271 +146,323 @@ export function Investigation() {
   };
 
   const confirmBoard = () => {
-    const r = checkSequence(data.challenge.solution, p.attempt);
-    const fresh = r.relations.filter((x) => !p.relationsScored.includes(x));
-    if (r.correct) {
+    const { progress, check } = submitBoard(p, data, p.attempt);
+    updateCase(data.id, () => progress);
+    if (check.correct) {
       sfx('acerto');
       setWrong([]);
-      setFeedback({ ok: true, text: 'Sequência correta! Mecanismo reconstruído.' });
-      updateCase(data.id, (cp) => ({ ...cp, relationsScored: [...cp.relationsScored, ...fresh] }));
-      setSolving(true);
-      window.setTimeout(() => {
-        solve(data.id);
-        go('solved', data.id);
-      }, 1300);
-      return;
+      flash(`Sequência confirmada +${PTS.quadro}`, 'confirma');
+      window.setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 200);
+    } else {
+      sfx('erro');
+      setWrong(check.wrongPositions);
+      flash(`${check.rightCount} de ${data.challenge.solution.length} no lugar certo (${PTS.quadroErro})`, 'carimbo');
     }
-    sfx('erro');
-    setWrong(r.wrongPositions);
-    updateCase(data.id, (cp) => ({ ...cp, errors: cp.errors + 1, relationsScored: [...cp.relationsScored, ...fresh] }));
-    const bonus = fresh.length ? ` Você ganhou +${fresh.length * POINTS.relation} por ${fresh.length === 1 ? 'uma relação correta' : `${fresh.length} relações corretas`}.` : '';
-    setFeedback({ ok: false, text: `${data.challenge.wrongFeedback} (${r.rightCount} de ${r.wrongPositions.length + r.rightCount} cartões na posição certa; ${POINTS.error} pontos.)${bonus}` });
   };
 
-  return (
-    <div className="page gap-3">
-      {/* HUD */}
-      <header className="sticky top-0 z-30 -mx-4 flex items-center justify-between gap-2 bg-night/90 px-3 py-2 backdrop-blur-sm" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
-        <button type="button" className="icon-btn" onClick={() => setExitOpen(true)} aria-label="Sair do caso">
-          <ChevronLeft size={24} />
-        </button>
-        <div className="flex flex-1 flex-wrap items-center justify-center gap-1.5">
-          <CaseTimer startedAt={p.startedAt} endedAt={p.endedAt} />
-          <span className="chip chip-gold" aria-label={`${score} pontos`}>
-            <Trophy size={18} className="text-arcade" aria-hidden="true" />
-            <span className="tabular-nums">{score}</span>
-          </span>
+  const pickVerdict = (i: number) => {
+    const out = answerVerdict(session!.cases[data.id], data, i);
+    if (out.progress === session!.cases[data.id]) return;
+    updateCase(data.id, () => out.progress);
+    sfx(out.correct ? 'carimbo' : 'erro');
+    setVerdictLast({ correct: out.correct, pts: out.pts, mult: out.mult });
+  };
+
+  const closeCase = () => {
+    if (closing) return;
+    setClosing(true);
+    sfx('fase');
+    solve(data.id);
+    go('report', data.id);
+  };
+
+  const unlockedScene = (id: string) => {
+    const s = data.scenes.find((x) => x.id === id)!;
+    return !s.unlockAfter || p.evidence.includes(s.unlockAfter);
+  };
+
+  const stepIndex = STEPS.findIndex((s) => s.id === phase);
+  const collectedCount = p.evidence.length;
+  const total = data.evidence.length;
+
+  // ---------------------------------------------------------------- blocos
+  const header = (
+    <header className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <BackButton onClick={() => setExitOpen(true)} label="Sair do caso" />
+        <div className="min-w-0 flex-1">
+          <p className="typed truncate text-brilho">Caso {data.number}</p>
+          <h1 className="h-display truncate text-xl sm:text-2xl">{data.title}</h1>
         </div>
         <AudioSettings />
-      </header>
+      </div>
+      <div className="flex items-center gap-3">
+        <ol className="grid flex-1 grid-cols-4 gap-1" aria-label="Etapas do caso">
+          {STEPS.map((s, i) => (
+            <li key={s.id} className="flex min-w-0 flex-col gap-1">
+              <span className={`h-1.5 rounded-full ${i < stepIndex ? 'bg-confirma' : i === stepIndex ? 'bg-ouro' : 'bg-papel/15'}`} />
+              <span className={`truncate text-xs ${i === stepIndex ? 'font-bold text-papel' : 'text-papel/55'}`} aria-current={i === stepIndex ? 'step' : undefined}>
+                {s.label}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <CaseTimer startedAt={p.startedAt} endedAt={p.endedAt} parMs={data.parMs} />
+        <ScoreTag score={score} streak={p.streak} />
+      </div>
+    </header>
+  );
 
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="kicker">Caso {data.number} · {data.location}</p>
-          <h1 className="title text-3xl text-cream">{data.title}</h1>
-        </div>
-        <span className="chip" aria-label={`${p.evidence.length} de ${data.evidence.length} evidências`}>
-          <ClipboardList size={18} className="text-cyan" aria-hidden="true" /> {p.evidence.length}/{data.evidence.length}
+  const dossier = (
+    <section className="mesa flex flex-col gap-3 p-3" aria-label="Dossiê do caso">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="h-section">Dossiê</h2>
+        <span className="num text-sm text-papel/70">
+          {collectedCount} de {total} pistas
         </span>
       </div>
-
-      {phase === 'investigacao' && (
-        <>
-          {data.scenes.length > 1 && (
-            <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Locais">
-              {data.scenes.map((s) => {
-                const locked = s.unlockAfter && !p.evidence.includes(s.unlockAfter);
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={s.id === sceneId}
-                    disabled={!!locked}
-                    onClick={() => {
-                      sfx('transicao');
-                      setSceneId(s.id);
-                    }}
-                    className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 font-title text-lg font-bold uppercase ${
-                      s.id === sceneId ? 'border-arcade bg-arcade text-night' : 'border-cyan/40 bg-graphite/70 text-cream'
-                    } disabled:opacity-50`}
-                  >
-                    {locked && <Lock size={16} aria-hidden="true" />} {s.name}
-                    {locked && <span className="sr-only">(bloqueado: colete o registro de vacinação)</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <SceneView scene={scene} spots={spots} hinted={hinted} onSpot={openSpot} />
-          <p className="-mt-1 text-center text-sm font-bold text-cream/80">Toque nos pontos de interesse para coletar evidências.</p>
-
-          <div className={`grid gap-2 ${data.archive ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            {panelItems.length > 0 && (
-              <button type="button" onClick={() => { sfx('pasta'); setPanelOpen(true); }} className={`btn btn-secondary relative min-h-[52px] px-2 text-base ${hinted && panelItems.some((e) => e.id === hinted) ? 'shadow-glow' : ''}`}>
-                <Microscope size={20} aria-hidden="true" /> Análise
-                {panelPending > 0 && <span className="absolute -right-1 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-arcade px-1 text-sm text-night">{panelPending}</span>}
+      <p className="text-sm leading-snug text-papel/75">{data.mission}</p>
+      <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5 lg:grid-cols-4">
+        {data.evidence.map((e) => {
+          const got = p.evidence.includes(e.id);
+          const avail = isAvailable(e, p.evidence);
+          const rec = p.laudos[e.id];
+          return (
+            <li key={e.id}>
+              <button
+                type="button"
+                disabled={!got}
+                onClick={() => openEvidence(e)}
+                className={`relative flex w-full flex-col items-center rounded-[4px] p-1 pb-1.5 transition ${got ? 'rotate-[-2deg] bg-white shadow-folha' : 'bg-breu/50'}`}
+                aria-label={got ? `Pista ${e.id}: ${e.title}${rec?.done ? (rec.correct ? ', laudo certo' : ', laudo errado') : ', laudo pendente'}` : `Pista ${e.id} ${avail ? 'ainda não encontrada' : 'bloqueada'}`}
+              >
+                <span className="grid aspect-square w-full place-items-center overflow-hidden bg-[#efe8da]/90">
+                  {got ? <img src={e.image} alt="" className="max-h-full max-w-full object-contain" /> : avail ? <span className="font-display text-xl text-tinta/35">?</span> : <Lock size={16} className="text-tinta/30" />}
+                </span>
+                <span className={`typed mt-0.5 text-[11px] ${got ? 'text-tinta' : 'text-papel/50'}`}>{e.id}</span>
+                {got && rec?.done && (
+                  <span className={`absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full ring-2 ring-white ${rec.correct ? 'bg-confirma' : 'bg-carimbo'}`} aria-hidden="true" />
+                )}
               </button>
-            )}
-            {data.archive && (
-              <button type="button" onClick={() => { sfx('pasta'); setArchiveOpen(true); }} className="btn btn-ghost min-h-[52px] px-2 text-base">
-                <BookOpen size={20} aria-hidden="true" /> Arquivo
-              </button>
-            )}
-            <button type="button" onClick={askHint} className="btn btn-ghost min-h-[52px] px-2 text-base" disabled={allFound}>
-              <Lightbulb size={20} className="text-arcade" aria-hidden="true" /> Dica
-            </button>
-          </div>
-
-          <section aria-label="Pistas coletadas" className="panel p-3">
-            <p className="kicker mb-2 flex items-center justify-between">
-              <span>Pistas coletadas</span>
-              <span className="text-cream">{p.evidence.length}/{data.evidence.length}</span>
-            </p>
-            <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${data.evidence.length}, minmax(0, 1fr))` }}>
-              {data.evidence.map((e) => {
-                const got = p.evidence.includes(e.id);
-                return (
-                  <button key={e.id} type="button" className={`slot ${got ? 'border-cyan/70 bg-cream' : ''}`} disabled={!got} onClick={() => got && openSpot(e)} aria-label={got ? `Reler evidência ${e.title}` : 'Evidência não encontrada'}>
-                    {got ? <img src={e.image} alt="" className="h-full w-full object-contain p-0.5" /> : <span className="title text-2xl text-cream/40">?</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <GameButton
-            block
-            variant={allFound ? 'primary' : 'locked'}
-            icon={allFound ? <FlaskConical size={22} /> : <Lock size={20} />}
-            disabled={!allFound}
-            sound="transicao"
-            onClick={() => updateCase(data.id, (cp) => ({ ...cp, boardOpened: true }))}
-            className="min-h-[60px] text-2xl"
-          >
-            {allFound ? 'Quadro de evidências' : `Quadro bloqueado ${p.evidence.length}/${data.evidence.length}`}
-          </GameButton>
-        </>
-      )}
-
-      {phase === 'analise' && (
-        <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col gap-4">
-          <p className="kicker">Cena 03 · Análise com Helena</p>
-          <Didactic kind={data.analysis.animation} />
-          <p className="text-xs font-bold uppercase text-cream/70">{data.analysis.caption}</p>
-          <DialogueBox lines={data.analysis.lines} doneLabel="Ir para o quadro" onDone={() => updateCase(data.id, (cp) => ({ ...cp, analysisSeen: true }))} />
-        </motion.section>
-      )}
-
-      {phase === 'quadro' && (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <p className="kicker">Cena 04 · Quadro de evidências</p>
-            <button type="button" onClick={askHint} className="btn btn-ghost min-h-[44px] px-3 text-base" disabled={solving}>
-              <Lightbulb size={18} className="text-arcade" aria-hidden="true" /> Dica
-            </button>
-          </div>
-          <SequenceBoard
-            challenge={data.challenge}
-            attempt={p.attempt}
-            locked={solving}
-            wrong={wrong}
-            onChange={(a) => {
-              setWrong([]);
-              setFeedback(null);
-              updateCase(data.id, (cp) => ({ ...cp, attempt: a }));
-            }}
-            onConfirm={confirmBoard}
-          />
-          {feedback && (
-            <motion.div initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} role="status" className={`rounded-2xl border-2 p-3 text-sm font-bold ${feedback.ok ? 'border-cyan bg-leaf/40' : 'border-stamp bg-stamp/20'}`}>
-              {feedback.text}
-            </motion.div>
-          )}
-          <button type="button" className="text-sm font-bold text-cream/70 underline" onClick={() => updateCase(data.id, (cp) => ({ ...cp, boardOpened: false }))}>
-            Voltar ao cenário e reler as pistas
-          </button>
-        </section>
-      )}
-
-      <EvidenceModal
-        evidence={open?.ev ?? null}
-        initialTab={open?.tab}
-        progress={p}
-        onCollect={collect}
-        onFlag={(k, v) => updateCase(data.id, (cp) => ({ ...cp, flags: { ...cp.flags, [k]: Array.from(new Set(v)) } }))}
-        onClose={() => setOpen(null)}
-      />
-
-      <Modal open={panelOpen} onClose={() => setPanelOpen(false)} title="Painel de análise" kicker="Laboratório">
+            </li>
+          );
+        })}
+      </ul>
+      {panelItems.length > 0 && (
         <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-bold text-papel/80">Painel de análise</h3>
           {panelItems.map((e) => {
-            const avail = isAvailable(e, p.evidence);
             const got = p.evidence.includes(e.id);
+            const avail = isAvailable(e, p.evidence);
+            const Icon = PANEL_ICON[e.panel!.icon] ?? Microscope;
             return (
               <button
                 key={e.id}
                 type="button"
                 disabled={!avail}
-                onClick={() => {
-                  setPanelOpen(false);
-                  openSpot(e);
-                }}
-                className={`flex min-h-[64px] items-center gap-3 rounded-2xl border-2 p-2 text-left ${got ? 'border-cyan/60 bg-leaf/30' : avail ? 'border-arcade bg-graphite/70' : 'border-cream/15 bg-graphite/40 opacity-60'} ${hinted === e.id ? 'shadow-glow' : ''}`}
+                onClick={() => openEvidence(e)}
+                className={`flex min-h-[48px] items-center gap-3 rounded-[10px] px-3 text-left text-sm font-bold transition ${
+                  got ? 'bg-confirma/25 text-papel' : avail ? `bg-papel text-tinta ${hinted === e.id ? 'ring-2 ring-brilho' : ''}` : 'bg-breu/40 text-papel/40'
+                }`}
               >
-                <img src={e.image} alt="" className={`h-12 w-12 rounded-lg bg-cream object-contain p-1 ${avail ? '' : 'blur-[3px] grayscale'}`} />
-                <span className="flex-1">
-                  <strong className="block font-title text-lg font-bold uppercase">{e.panel!.label}</strong>
-                  <span className="text-sm text-cream/75">{got ? 'Evidência coletada — toque para reler' : avail ? 'Disponível para análise' : `Bloqueado: precisa de ${e.requires.join(' e ')}`}</span>
-                </span>
-                {!avail && <Lock size={18} aria-hidden="true" />}
+                {avail ? <Icon size={18} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}
+                <span className="flex-1">{e.panel!.label}</span>
+                <span className="typed text-xs opacity-70">{got ? 'registrada' : avail ? 'analisar' : 'bloqueada'}</span>
               </button>
             );
           })}
         </div>
-      </Modal>
+      )}
+    </section>
+  );
+
+  let main: JSX.Element;
+  if (phase === 'investigacao') {
+    main = (
+      <div className="flex flex-col gap-3">
+        {data.scenes.length > 1 && (
+          <div className="flex gap-2" role="tablist" aria-label="Locais do caso">
+            {data.scenes.map((s) => {
+              const ok = unlockedScene(s.id);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={s.id === sceneId}
+                  disabled={!ok}
+                  onClick={() => {
+                    sfx('transicao');
+                    setSceneId(s.id);
+                  }}
+                  className={`flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-4 font-display font-bold ${
+                    s.id === sceneId ? 'bg-papel text-tinta' : ok ? 'bg-breu/50 text-papel' : 'bg-breu/30 text-papel/40'
+                  }`}
+                >
+                  {!ok && <Lock size={14} aria-hidden="true" />} {s.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <Panorama scene={scene} pins={pins} onPin={(pin) => openEvidence(evidenceOf(pin), pin.hotspot.tab)} maxHeight={520} />
+        <p className="text-sm text-papel/70">Toque nos alfinetes dourados. Cada pista termina com um laudo: acertar de primeira vale {PTS.laudo} pontos e aumenta o combo.</p>
+        <div className="grid grid-cols-[auto_1fr] gap-2">
+          <Button variant="linha" icon={<Lightbulb size={18} />} onClick={() => setHint({ asking: true })} disabled={done}>
+            Dica
+          </Button>
+          <Button onClick={() => goPhase('analise')} disabled={!done} icon={done ? <Microscope size={18} /> : <Lock size={16} />}>
+            {done ? 'Ir para a análise' : total - collectedCount > 0 ? `Faltam ${total - collectedCount} ${total - collectedCount === 1 ? 'pista' : 'pistas'}` : 'Responda o laudo pendente'}
+          </Button>
+        </div>
+      </div>
+    );
+  } else if (phase === 'analise') {
+    main = (
+      <div className="flex flex-col gap-4">
+        <DialogueBox lines={data.analysis.lines} onDone={() => undefined} doneLabel="Entendi" />
+        <div className="mesa p-3">
+          <Didactic kind={data.analysis.animation} />
+          <p className="typed mt-2 text-xs text-papel/70">{data.analysis.caption}</p>
+        </div>
+        {data.archive && (
+          <Button variant="linha" icon={<BookOpen size={18} />} onClick={() => setArchiveOpen(true)}>
+            Arquivo: {data.archive.title.toLowerCase()}
+          </Button>
+        )}
+        <Button onClick={() => goPhase('quadro')} icon={<ScrollText size={18} />}>
+          Montar o quadro de evidências
+        </Button>
+      </div>
+    );
+  } else if (phase === 'quadro') {
+    main = (
+      <div className="flex flex-col gap-3">
+        <SequenceBoard
+          challenge={data.challenge}
+          attempt={p.attempt}
+          locked={p.boardSolved}
+          wrong={wrong}
+          seed={`${seed}:${data.id}`}
+          onChange={(a) => {
+            setWrong([]);
+            update((cp) => ({ ...cp, attempt: a }));
+          }}
+          onConfirm={confirmBoard}
+        />
+        {p.boardErrors > 0 && !p.boardSolved && <p className="rounded-[10px] bg-carimbo/20 p-3 text-sm leading-snug">{data.challenge.wrongFeedback}</p>}
+        <Button variant="linha" icon={<Lightbulb size={18} />} onClick={() => setHint({ asking: true })}>
+          Pedir dica do quadro
+        </Button>
+      </div>
+    );
+  } else {
+    const rec = p.verdict;
+    main = (
+      <div className="flex flex-col gap-4">
+        <div className="folha p-4 sm:p-5">
+          <p className="typed mb-1 text-carimbo">Veredito do caso {data.number}</p>
+          <p className="mb-3 text-sm text-tinta/70">
+            Uma escolha decide o caso. Acerto de primeira: {PTS.veredito} × combo. Cada erro: {PTS.vereditoErro}.
+          </p>
+          <QuestionCard
+            question={data.verdict}
+            record={rec}
+            seed={`${seed}:${data.id}:veredito`}
+            onPick={pickVerdict}
+            last={verdictLast}
+            stamps={{ ok: 'Caso resolvido', bad: 'Conclusão falsa' }}
+          />
+        </div>
+        {rec?.done && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+            <Button block onClick={closeCase} disabled={closing}>
+              Fechar o caso e ver o relatório
+            </Button>
+          </motion.div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-wide 2xl:max-w-[1440px]">
+      {header}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="min-w-0">{main}</div>
+        <aside className="flex flex-col gap-3">{dossier}</aside>
+      </div>
+
+      <Toast message={toast?.msg ?? null} tone={toast?.tone} />
+
+      {open && (
+        <EvidenceSheet
+          evidence={open.ev}
+          progress={p}
+          seed={seed}
+          initialTab={open.tab}
+          onCollect={collect}
+          onAnswer={answer}
+          onFlag={(key, values) => update((cp) => ({ ...cp, flags: { ...cp.flags, [key]: values } }))}
+          onClose={() => setOpen(null)}
+        />
+      )}
+
+      <Sheet open={!!hint} onClose={() => setHint(null)} title={hint?.asking ? 'Usar uma dica?' : 'Dica da Dra. Helena'}>
+        {hint?.asking ? (
+          <div className="flex flex-col gap-4">
+            <p>
+              Cada dica custa <strong>{-PTS.dica} pontos</strong>. Os pontos do caso nunca ficam negativos.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="linha" onClick={() => setHint(null)}>
+                Voltar
+              </Button>
+              <Button variant="carimbo" onClick={confirmHint} sound="notificacao">
+                Usar dica
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <p className="folha p-3 text-base">{hint?.text}</p>
+            <Button onClick={() => setHint(null)} data-autofocus>
+              Entendi
+            </Button>
+          </div>
+        )}
+      </Sheet>
 
       {data.archive && (
-        <Modal open={archiveOpen} onClose={() => setArchiveOpen(false)} title={data.archive.title} kicker="Arquivo científico · consulta opcional" tone="paper">
+        <Sheet open={archiveOpen} onClose={() => setArchiveOpen(false)} title={data.archive.title} label="Arquivo da Dra. Helena" tone="papel">
           <div className="flex flex-col gap-2">
             {data.archive.entries.map((a) => (
-              <div key={a.code} className="flex gap-3 rounded-xl border border-graphite/15 bg-white/60 p-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-forest font-title text-lg font-extrabold text-arcade">{a.code}</span>
+              <div key={a.code} className="flex gap-3 rounded-[8px] bg-white/70 p-3">
+                <span className="h-display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lamina text-lg text-papel">{a.code}</span>
                 <div>
-                  <strong className="font-title text-lg uppercase text-forest">{a.title}</strong>
-                  <p className="text-sm font-semibold">{a.text}</p>
+                  <h3 className="font-bold">{a.title}</h3>
+                  <p className="text-sm leading-snug">{a.text}</p>
                 </div>
               </div>
             ))}
-            <p className="mt-2 rounded-xl bg-forest p-3 text-sm font-semibold text-cream">
-              <strong className="text-arcade">Dra. Helena:</strong> “{data.archive.helena}”
-            </p>
-            <p className="text-xs font-bold text-graphite/70">Esta consulta não é obrigatória, não gera bônus e não pausa o cronômetro.</p>
+            <p className="mt-2 text-sm leading-snug text-tinta/80">{data.archive.helena}</p>
           </div>
-        </Modal>
+        </Sheet>
       )}
 
-      <Modal
-        open={!!hint}
-        onClose={() => setHint(null)}
-        title={hint?.asking ? 'Pedir uma dica?' : 'Dica'}
-        kicker={phase === 'quadro' ? 'Quadro de evidências' : 'Investigação'}
-        footer={
-          hint?.asking ? (
-            <div className="grid grid-cols-2 gap-2">
-              <GameButton variant="ghost" onClick={() => setHint(null)}>Cancelar</GameButton>
-              <GameButton onClick={confirmHint}>Usar dica</GameButton>
-            </div>
-          ) : (
-            <GameButton block variant="secondary" onClick={() => setHint(null)}>Entendi</GameButton>
-          )
-        }
-      >
-        {hint?.asking ? (
-          <p className="font-semibold">Cada dica custa <strong className="text-arcade">50 pontos</strong>. As dicas ensinam o caminho, sem entregar a solução de uma vez.</p>
-        ) : (
-          <p className="flex gap-3 text-[15.5px] font-semibold">
-            <Lightbulb size={24} className="shrink-0 text-arcade" aria-hidden="true" /> {hint?.text}
-          </p>
-        )}
-      </Modal>
-
-      <Modal
-        open={exitOpen}
-        onClose={() => setExitOpen(false)}
-        title="Sair do caso?"
-        footer={
+      <Sheet open={exitOpen} onClose={() => setExitOpen(false)} title="Sair do caso?">
+        <div className="flex flex-col gap-4">
+          <p>Seu progresso fica salvo, mas o cronômetro continua correndo até o caso ser fechado.</p>
           <div className="grid grid-cols-2 gap-2">
-            <GameButton variant="ghost" onClick={() => setExitOpen(false)}>Ficar</GameButton>
-            <GameButton variant="secondary" onClick={() => go('cases')}>Sair</GameButton>
+            <Button variant="linha" onClick={() => setExitOpen(false)}>
+              Continuar
+            </Button>
+            <Button variant="papel" onClick={() => go('cases')}>
+              Sair
+            </Button>
           </div>
-        }
-      >
-        <p className="font-semibold">Seu progresso fica salvo. O cronômetro deste caso continua contando até você solucioná-lo.</p>
-      </Modal>
-
-      <Toast message={toast} />
+        </div>
+      </Sheet>
     </div>
   );
 }

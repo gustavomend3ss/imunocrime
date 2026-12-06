@@ -85,15 +85,15 @@ export function LensInspector({ image, imageAlt, marker, target, instruction, on
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="flex items-center gap-2 rounded-xl bg-graphite/70 px-3 py-2 text-sm font-bold">
-        <Search size={18} className="shrink-0 text-arcade" aria-hidden="true" /> {instruction}
+      <p className="flex items-center gap-2 rounded-[10px] bg-breu/50 px-3 py-2 text-sm">
+        <Search size={18} className="shrink-0 text-brilho" aria-hidden="true" /> {instruction}
       </p>
       <div
         ref={box}
         role="application"
         tabIndex={0}
         aria-label={`${imageAlt}. Arraste a lupa; no teclado, use as setas e Enter.`}
-        className="relative aspect-[4/3] w-full touch-none select-none overflow-hidden rounded-2xl border-2 border-cream/20 bg-paper"
+        className="relative aspect-[4/3] w-full touch-none select-none overflow-hidden rounded-[10px] bg-papel ring-1 ring-papel/20"
         onPointerDown={(e) => {
           (e.target as Element).setPointerCapture?.(e.pointerId);
           setDragging(true);
@@ -109,16 +109,16 @@ export function LensInspector({ image, imageAlt, marker, target, instruction, on
       >
         <div className="absolute inset-0 opacity-90 blur-[2.5px] saturate-50">{content}</div>
         <div
-          className={`pointer-events-none absolute overflow-hidden rounded-full border-[5px] ${found ? 'border-cyan' : 'border-arcade'} shadow-[0_0_0_3px_rgba(6,43,35,.8),0_6px_16px_rgba(0,0,0,.5)]`}
+          className={`pointer-events-none absolute overflow-hidden rounded-full border-[5px] ${found ? 'border-confirma' : 'border-ouro'} shadow-[0_0_0_3px_rgba(6,43,35,.8),0_6px_16px_rgba(0,0,0,.5)]`}
           style={{ width: LENS, height: LENS, left: cx - LENS / 2, top: cy - LENS / 2 }}
           aria-hidden="true"
         >
-          <div className="absolute bg-paper" style={{ width: size.w * ZOOM, height: size.h * ZOOM, left: -(cx * ZOOM - LENS / 2), top: -(cy * ZOOM - LENS / 2) }}>
+          <div className="absolute bg-papel" style={{ width: size.w * ZOOM, height: size.h * ZOOM, left: -(cx * ZOOM - LENS / 2), top: -(cy * ZOOM - LENS / 2) }}>
             {content}
           </div>
         </div>
       </div>
-      {found && <p className="text-center font-title text-xl font-bold uppercase text-cyan">Parasito localizado!</p>}
+      {found && <p className="text-center font-display text-lg font-bold text-brilho">Parasito localizado</p>}
     </div>
   );
 }

@@ -16,7 +16,7 @@ export const CREDITS = {
   resources: [
     'Roteiros dos casos 001–003, logotipo, ícone e pack de imagens “ImunoCrime_Assets_v1”: material fornecido pelo grupo.',
     'Personagens, animais, cenários e diagramas: ilustrações esquemáticas do pack fornecido (não são imagens clínicas reais).',
-    'Fontes Barlow Condensed e Nunito (SIL Open Font License 1.1), servidas localmente.',
+    'Fontes Bricolage Grotesque, Atkinson Hyperlegible e Special Elite (SIL Open Font License 1.1 e Apache 2.0), servidas localmente.',
     'Ícones de interface: Lucide (licença ISC).',
   ],
   audio: [

@@ -1,46 +1,185 @@
 // Regras do jogo como funções puras (sem React), cobertas por testes em tests/.
-import type { CaseData, CaseId, CaseProgress, Evidence, RankingEntry, Session } from '../types/game';
+import type {
+  BlitzItem,
+  BlitzProgress,
+  CaseData,
+  CaseId,
+  CaseProgress,
+  Evidence,
+  LedgerEntry,
+  LedgerKind,
+  RankingEntry,
+  Session,
+} from '../types/game';
 
-// ---------------------------------------------------------------- pontuação (roteiros)
-export const POINTS = { evidence: 50, relation: 100, solved: 500, hint: -50, error: -25 } as const;
+// ---------------------------------------------------------------- tabela de pontos
+export const PTS = {
+  pista: 40,
+  laudo: 100, // acerto de primeira (multiplicado pelo combo)
+  laudoSegunda: 30, // acerto na segunda tentativa (sem combo)
+  laudoErro: -40,
+  dica: -100,
+  quadro: 250, // sequência montada
+  quadroErro: -75,
+  veredito: 300, // acerto de primeira (multiplicado pelo combo)
+  vereditoErro: -150,
+  tempoMax: 300,
+  blitzAcerto: 30, // multiplicado pelo combo da rodada
+  blitzErro: -30,
+} as const;
 
-/** Número de relações de um desafio de sequência: pares vizinhos (n − 1). */
-export const relationCount = (c: CaseData) => c.challenge.solution.length - 1;
+export const BLITZ_SECONDS = 60;
 
-/** Pontuação máxima calculada a partir dos dados reais do caso (1050 / 1200 / 1350). */
+/** Multiplicador do combo: +0,25 por acerto seguido, até ×2. */
+export const comboMult = (streak: number) => Math.min(2, 1 + 0.25 * Math.max(0, streak));
+/** Na rodada relâmpago o combo cresce mais devagar: +0,1 por acerto, até ×2. */
+export const blitzMult = (streak: number) => Math.min(2, 1 + 0.1 * Math.max(0, streak));
+
+/** Bônus de tempo: integral até o tempo de referência, cai até zero no dobro dele. */
+export function timeBonus(elapsed: number, par: number): number {
+  if (elapsed <= par) return PTS.tempoMax;
+  const f = (2 * par - elapsed) / par;
+  return Math.max(0, Math.round(PTS.tempoMax * f));
+}
+
+/** Maior pontuação possível em um caso (tudo de primeira, combo cheio, dentro do tempo). */
 export function maxScore(c: CaseData): number {
-  return c.evidence.length * POINTS.evidence + relationCount(c) * POINTS.relation + POINTS.solved;
+  const n = c.evidence.length;
+  let laudos = 0;
+  for (let i = 0; i < n; i++) laudos += Math.round(PTS.laudo * comboMult(i));
+  const verdict = Math.round(PTS.veredito * comboMult(n + 1));
+  return n * PTS.pista + laudos + PTS.quadro + verdict + PTS.tempoMax;
 }
 
-/** Pontuação atual do caso; nunca fica negativa. */
-export function caseScore(p: CaseProgress): number {
-  const raw =
-    p.evidence.length * POINTS.evidence +
-    p.relationsScored.length * POINTS.relation +
-    (p.status === 'solved' ? POINTS.solved : 0) +
-    p.hints * POINTS.hint +
-    p.errors * POINTS.error;
-  return Math.max(0, raw);
+/** Maior pontuação possível na rodada relâmpago. */
+export function blitzMax(items: number): number {
+  let t = 0;
+  for (let i = 0; i < items; i++) t += Math.round(PTS.blitzAcerto * blitzMult(i));
+  return t;
 }
 
-// ---------------------------------------------------------------- sequência do quadro
-/** Relações corretas presentes na tentativa: pares vizinhos na ordem certa do gabarito. */
-export function correctRelations(solution: string[], attempt: string[]): string[] {
-  const pairs = new Set<string>();
-  for (let i = 0; i < solution.length - 1; i++) pairs.add(`${solution[i]}>${solution[i + 1]}`);
-  const found: string[] = [];
-  for (let i = 0; i < attempt.length - 1; i++) {
-    const key = `${attempt[i]}>${attempt[i + 1]}`;
-    if (pairs.has(key) && !found.includes(key)) found.push(key);
+export const ledgerTotal = (l: LedgerEntry[]) => l.reduce((s, e) => s + e.pts, 0);
+
+/** Pontuação do caso; nunca fica negativa. */
+export const caseScore = (p: CaseProgress) => Math.max(0, ledgerTotal(p.ledger));
+
+/** Soma por tipo de lançamento (extrato do relatório). */
+export function ledgerBy(l: LedgerEntry[]): Partial<Record<LedgerKind, number>> {
+  const out: Partial<Record<LedgerKind, number>> = {};
+  l.forEach((e) => (out[e.kind] = (out[e.kind] ?? 0) + e.pts));
+  return out;
+}
+
+/** Nota do caso pela fração da pontuação máxima. */
+export function grade(score: number, max: number): 'S' | 'A' | 'B' | 'C' | 'D' {
+  const f = max > 0 ? score / max : 0;
+  if (f >= 0.9) return 'S';
+  if (f >= 0.75) return 'A';
+  if (f >= 0.6) return 'B';
+  if (f >= 0.4) return 'C';
+  return 'D';
+}
+
+// ---------------------------------------------------------------- progresso
+export function emptyProgress(status: CaseProgress['status']): CaseProgress {
+  return {
+    status,
+    phase: 'investigacao',
+    introDone: false,
+    evidence: [],
+    laudos: {},
+    boardErrors: 0,
+    boardSolved: false,
+    attempt: [],
+    hints: 0,
+    boardHints: 0,
+    streak: 0,
+    bestStreak: 0,
+    hits: 0,
+    misses: 0,
+    ledger: [],
+    flags: {},
+  };
+}
+
+export const emptyBlitz = (): BlitzProgress => ({ done: false, answers: [], score: 0, bestStreak: 0 });
+
+export function newSession(player: string, sessionId: string, now: number, ids: CaseId[]): Session {
+  const cases = {} as Session['cases'];
+  ids.forEach((id, i) => (cases[id] = emptyProgress(i === 0 ? 'available' : 'locked')));
+  return { version: 3, sessionId, player, createdAt: now, cases, blitz: emptyBlitz() };
+}
+
+const push = (p: CaseProgress, kind: LedgerKind, pts: number, ref?: string): CaseProgress => ({ ...p, ledger: [...p.ledger, { kind, pts, ref }] });
+
+/** Coleta uma pista (idempotente). */
+export function collectEvidence(p: CaseProgress, id: string): CaseProgress {
+  if (p.evidence.includes(id)) return p;
+  return push({ ...p, evidence: [...p.evidence, id] }, 'pista', PTS.pista, id);
+}
+
+export interface AnswerOutcome {
+  progress: CaseProgress;
+  correct: boolean;
+  pts: number;
+  done: boolean;
+  mult: number;
+}
+
+/**
+ * Responde ao laudo de uma pista. Acerto de primeira: 100 × combo. Segunda tentativa: 30.
+ * Cada erro: −40 e o combo zera. Depois de dois erros a resposta é revelada (sem pontos).
+ */
+export function answerLaudo(p: CaseProgress, ev: Evidence, pick: number): AnswerOutcome {
+  const rec = p.laudos[ev.id] ?? { picks: [], correct: false, done: false };
+  if (rec.done || rec.picks.includes(pick)) return { progress: p, correct: rec.correct, pts: 0, done: rec.done, mult: comboMult(p.streak) };
+  const correct = pick === ev.laudo.answer;
+  const first = rec.picks.length === 0;
+  const picks = [...rec.picks, pick];
+  let next: CaseProgress;
+  let pts = 0;
+  const mult = comboMult(p.streak);
+  if (correct) {
+    pts = first ? Math.round(PTS.laudo * mult) : PTS.laudoSegunda;
+    const streak = first ? p.streak + 1 : 0;
+    next = push({ ...p, streak, bestStreak: Math.max(p.bestStreak, streak), hits: p.hits + 1 }, 'laudo', pts, ev.id);
+    next.laudos = { ...p.laudos, [ev.id]: { picks, correct: true, done: true } };
+  } else {
+    pts = PTS.laudoErro;
+    const done = picks.length >= 2;
+    next = push({ ...p, streak: 0, misses: p.misses + 1 }, 'laudo-erro', pts, ev.id);
+    next.laudos = { ...p.laudos, [ev.id]: { picks, correct: false, done } };
   }
-  return found;
+  return { progress: next, correct, pts, done: next.laudos[ev.id].done, mult };
 }
 
+/** Veredito: acerto de primeira 300 × combo; cada erro −150. Revela depois de dois erros. */
+export function answerVerdict(p: CaseProgress, c: CaseData, pick: number): AnswerOutcome {
+  const rec = p.verdict ?? { picks: [], correct: false, done: false };
+  if (rec.done || rec.picks.includes(pick)) return { progress: p, correct: rec.correct, pts: 0, done: rec.done, mult: comboMult(p.streak) };
+  const correct = pick === c.verdict.answer;
+  const first = rec.picks.length === 0;
+  const picks = [...rec.picks, pick];
+  const mult = comboMult(p.streak);
+  let next: CaseProgress;
+  let pts: number;
+  if (correct) {
+    pts = first ? Math.round(PTS.veredito * mult) : 0;
+    const streak = first ? p.streak + 1 : 0;
+    next = { ...p, streak, bestStreak: Math.max(p.bestStreak, streak), hits: p.hits + 1, verdict: { picks, correct: true, done: true } };
+    if (pts) next = push(next, 'veredito', pts);
+  } else {
+    pts = PTS.vereditoErro;
+    next = push({ ...p, streak: 0, misses: p.misses + 1, verdict: { picks, correct: false, done: picks.length >= 2 } }, 'veredito-erro', pts);
+  }
+  return { progress: next, correct, pts, done: next.verdict!.done, mult };
+}
+
+// ---------------------------------------------------------------- quadro
 export interface SequenceCheck {
   correct: boolean;
   wrongPositions: number[];
   rightCount: number;
-  relations: string[];
 }
 
 export function checkSequence(solution: string[], attempt: string[]): SequenceCheck {
@@ -48,22 +187,33 @@ export function checkSequence(solution: string[], attempt: string[]): SequenceCh
   solution.forEach((id, i) => {
     if (attempt[i] !== id) wrongPositions.push(i);
   });
-  return {
-    correct: attempt.length === solution.length && wrongPositions.length === 0,
-    wrongPositions,
-    rightCount: solution.length - wrongPositions.length,
-    relations: correctRelations(solution, attempt),
-  };
+  return { correct: attempt.length === solution.length && wrongPositions.length === 0, wrongPositions, rightCount: solution.length - wrongPositions.length };
+}
+
+/** Confere o quadro: acerto +250 (de primeira também soma ao combo); erro −75 e zera o combo. */
+export function submitBoard(p: CaseProgress, c: CaseData, attempt: string[]): { progress: CaseProgress; check: SequenceCheck } {
+  const check = checkSequence(c.challenge.solution, attempt);
+  if (p.boardSolved) return { progress: p, check };
+  if (check.correct) {
+    const first = p.boardErrors === 0;
+    const streak = first ? p.streak + 1 : 0;
+    const next = push({ ...p, attempt, boardSolved: true, phase: 'veredito', streak, bestStreak: Math.max(p.bestStreak, streak), hits: p.hits + 1 }, 'quadro', PTS.quadro);
+    return { progress: next, check };
+  }
+  return { progress: push({ ...p, attempt, boardErrors: p.boardErrors + 1, streak: 0, misses: p.misses + 1 }, 'quadro-erro', PTS.quadroErro), check };
+}
+
+export function applyHint(p: CaseProgress, where: 'investigacao' | 'quadro'): CaseProgress {
+  const n = where === 'quadro' ? { ...p, boardHints: p.boardHints + 1, hints: p.hints + 1 } : { ...p, hints: p.hints + 1 };
+  return push(n, 'dica', PTS.dica);
 }
 
 // ---------------------------------------------------------------- cronômetro
-/** Tempo calculado por timestamps (sobrevive a recarregar a página e a sair da tela). */
 export function elapsedMs(p: Pick<CaseProgress, 'startedAt' | 'endedAt'>, now: number): number {
   if (p.startedAt == null) return 0;
   return Math.max(0, (p.endedAt ?? now) - p.startedAt);
 }
 
-/** Formato MM:SS (minutos podem passar de 59). */
 export function formatMMSS(ms: number): string {
   const total = Math.floor(Math.max(0, ms) / 1000);
   const m = Math.floor(total / 60);
@@ -71,42 +221,71 @@ export function formatMMSS(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-// ---------------------------------------------------------------- progresso e desbloqueio
-export function emptyProgress(status: CaseProgress['status']): CaseProgress {
-  return { status, introDone: false, evidence: [], relationsScored: [], errors: 0, hints: 0, boardOpened: false, analysisSeen: false, attempt: [], flags: {} };
-}
-
-export function newSession(player: string, sessionId: string, now: number, ids: CaseId[]): Session {
-  const cases = {} as Session['cases'];
-  ids.forEach((id, i) => (cases[id] = emptyProgress(i === 0 ? 'available' : 'locked')));
-  return { version: 2, sessionId, player, createdAt: now, cases };
-}
-
-/** Evidência disponível quando todas as pré-condições do roteiro foram coletadas. */
+// ---------------------------------------------------------------- desbloqueio
 export function isAvailable(e: Evidence, collected: string[]): boolean {
   return e.requires.every((r) => collected.includes(r));
 }
 
-/** O quadro investigativo só libera com todas as evidências. */
-export function boardUnlocked(c: CaseData, p: CaseProgress): boolean {
-  return c.evidence.every((e) => p.evidence.includes(e.id));
+/** Laudo ainda não resolvido de alguma pista coletada (precisa responder antes de seguir). */
+export function pendingLaudo(c: CaseData, p: CaseProgress): Evidence | undefined {
+  return c.evidence.find((e) => p.evidence.includes(e.id) && !p.laudos[e.id]?.done);
 }
 
-/** Marca o caso como solucionado e desbloqueia o próximo (funções imutáveis). */
+/** A análise libera com todas as pistas coletadas e laudos resolvidos. */
+export function investigationDone(c: CaseData, p: CaseProgress): boolean {
+  return c.evidence.every((e) => p.evidence.includes(e.id) && p.laudos[e.id]?.done);
+}
+
+/** Fecha o caso: para o relógio, lança o bônus de tempo e libera o próximo. */
 export function solveCase(s: Session, c: CaseData, now: number): Session {
   const cur = s.cases[c.id];
-  const cases = { ...s.cases, [c.id]: { ...cur, status: 'solved' as const, endedAt: cur.endedAt ?? now } };
-  if (c.nextCaseId && cases[c.nextCaseId].status === 'locked') {
-    cases[c.nextCaseId] = { ...cases[c.nextCaseId], status: 'available' };
-  }
+  if (cur.status === 'solved') return s;
+  const endedAt = cur.endedAt ?? now;
+  const bonus = timeBonus(elapsedMs({ startedAt: cur.startedAt, endedAt }, now), c.parMs);
+  let solved: CaseProgress = { ...cur, status: 'solved', phase: 'concluido', endedAt };
+  if (bonus > 0) solved = push(solved, 'tempo', bonus);
+  const cases = { ...s.cases, [c.id]: solved };
+  if (c.nextCaseId && cases[c.nextCaseId].status === 'locked') cases[c.nextCaseId] = { ...cases[c.nextCaseId], status: 'available' };
   return { ...s, cases };
 }
 
+// ---------------------------------------------------------------- rodada relâmpago
+export function answerBlitz(b: BlitzProgress, item: BlitzItem, pick: boolean): { blitz: BlitzProgress; correct: boolean; pts: number } {
+  if (b.done || b.answers.some((a) => a.id === item.id)) return { blitz: b, correct: false, pts: 0 };
+  const correct = pick === item.truth;
+  let streak = 0;
+  for (let i = b.answers.length - 1; i >= 0 && b.answers[i].correct; i--) streak++;
+  const pts = correct ? Math.round(PTS.blitzAcerto * blitzMult(streak)) : PTS.blitzErro;
+  const newStreak = correct ? streak + 1 : 0;
+  return {
+    blitz: { ...b, answers: [...b.answers, { id: item.id, pick, correct }], score: Math.max(0, b.score + pts), bestStreak: Math.max(b.bestStreak, newStreak) },
+    correct,
+    pts,
+  };
+}
+
+/** Embaralhamento determinístico (mesma ordem ao recarregar a página). */
+export function seededShuffle<T>(arr: T[], seed: string): T[] {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+    const j = h % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- totais
 export interface Totals {
   solved: number;
   score: number;
   timeMs: number;
   hints: number;
+  hits: number;
+  misses: number;
+  accuracy: number;
 }
 
 /** Totais da sessão (tempo total considera somente casos solucionados). */
@@ -115,38 +294,41 @@ export function sessionTotals(s: Session, now: number): Totals {
   let score = 0;
   let timeMs = 0;
   let hints = 0;
+  let hits = 0;
+  let misses = 0;
   Object.values(s.cases).forEach((p) => {
     score += caseScore(p);
     hints += p.hints;
+    hits += p.hits;
+    misses += p.misses;
     if (p.status === 'solved') {
       solved++;
       timeMs += elapsedMs(p, now);
     }
   });
-  return { solved, score, timeMs, hints };
+  score += s.blitz.score;
+  s.blitz.answers.forEach((a) => (a.correct ? hits++ : misses++));
+  const accuracy = hits + misses ? Math.round((hits / (hits + misses)) * 100) : 0;
+  return { solved, score, timeMs, hints, hits, misses, accuracy };
 }
 
 // ---------------------------------------------------------------- dicas
 export type HintResult = { text: string; target?: string };
 
-/**
- * Dica contextual: na investigação aponta uma pista ainda não encontrada; no quadro usa as dicas
- * do roteiro e, depois delas, orienta a posição de um cartão.
- */
-export function nextHint(c: CaseData, p: CaseProgress, phase: 'investigacao' | 'quadro', boardHintIndex: number): HintResult {
+export function nextHint(c: CaseData, p: CaseProgress, phase: 'investigacao' | 'quadro'): HintResult {
   if (phase === 'investigacao') {
     const pending = c.evidence.find((e) => !p.evidence.includes(e.id) && isAvailable(e, p.evidence));
-    if (!pending) return { text: 'Todas as pistas disponíveis foram encontradas. Abra o quadro de evidências.' };
+    if (!pending) return { text: 'Todas as pistas disponíveis foram encontradas.' };
     const where = pending.hotspots.length ? `no cenário: “${pending.hotspots[0].label}”` : `no painel de análise: “${pending.panel?.label}”`;
-    return { text: `Ainda falta a pista “${pending.title}”. Procure ${where}.`, target: pending.id };
+    return { text: `Falta a pista “${pending.title}”. Procure ${where}.`, target: pending.id };
   }
   const scripted = c.challenge.hints;
-  if (boardHintIndex < scripted.length) return { text: scripted[boardHintIndex] };
+  if (p.boardHints < scripted.length) return { text: scripted[p.boardHints] };
   const sol = c.challenge.solution;
   const pos = sol.findIndex((id, i) => p.attempt[i] !== id);
   const idx = pos === -1 ? 0 : pos;
   const card = c.challenge.cards.find((k) => k.id === sol[idx]);
-  return { text: `O cartão “${card?.title}” ocupa a posição ${idx + 1} da sequência.` };
+  return { text: `O cartão “${card?.title}” ocupa a posição ${idx + 1}.` };
 }
 
 // ---------------------------------------------------------------- nomes e ranking
@@ -164,16 +346,26 @@ export function validateName(raw: string): string | null {
   return null;
 }
 
-/** Critérios: mais casos → menor tempo → maior pontuação → menos dicas. */
+/** Critérios: maior pontuação → menor tempo → maior precisão → menos dicas. */
 export function compareRanking(a: RankingEntry, b: RankingEntry): number {
-  return b.cases_solved - a.cases_solved || a.total_time_ms - b.total_time_ms || b.score - a.score || a.hints_used - b.hints_used;
+  return b.score - a.score || a.total_time_ms - b.total_time_ms || b.accuracy - a.accuracy || a.hints_used - b.hints_used;
 }
 
+const normName = (n: string) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** Ordena e mantém só o melhor resultado de cada nome (quem joga de novo não ocupa duas linhas). */
 export function rankPositions(entries: RankingEntry[]): (RankingEntry & { position: number })[] {
   const sorted = [...entries].sort(compareRanking);
+  const seen = new Set<string>();
+  const best = sorted.filter((e) => {
+    const k = normName(e.player_name);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
   let pos = 0;
-  return sorted.map((e, i) => {
-    if (i === 0 || compareRanking(e, sorted[i - 1]) !== 0) pos = i + 1;
+  return best.map((e, i) => {
+    if (i === 0 || compareRanking(e, best[i - 1]) !== 0) pos = i + 1;
     return { ...e, position: pos };
   });
 }

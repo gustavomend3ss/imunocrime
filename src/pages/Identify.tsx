@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { BadgeCheck, ChevronLeft } from 'lucide-react';
+import { BadgeCheck } from 'lucide-react';
 import { useGame } from '../context/GameContext';
-import { A } from '../data/assets';
-import { GameButton, Modal } from '../components/ui';
+import { BackButton, Button, Sheet } from '../components/ui';
 import { NAME_MAX, sanitizeName, validateName } from '../utils/rules';
 
-/** Identificação: somente nome do jogador ou equipe (sem e-mail, CPF, telefone ou senha). */
+/** Identificação: só o nome do jogador ou da equipe (sem e-mail, telefone ou senha). */
 export function Identify() {
   const { go, session, startNewSession } = useGame();
   const [name, setName] = useState('');
@@ -26,16 +25,13 @@ export function Identify() {
 
   return (
     <div className="page">
-      <button type="button" className="icon-btn" onClick={() => go('menu')} aria-label="Voltar ao menu">
-        <ChevronLeft size={24} />
-      </button>
-      <form onSubmit={submit} noValidate className="panel mt-4 flex flex-col items-center gap-4 p-5 text-center">
-        <img src={A.objects.pasta} alt="" className="h-24 w-auto -rotate-3" />
-        <p className="kicker">Credencial do investigador</p>
-        <h1 className="title text-4xl">Quem vai investigar?</h1>
-        <p className="text-sm font-semibold text-cream/80">Digite o nome do jogador ou da equipe. Ele aparecerá no ranking. Não pedimos nenhum outro dado.</p>
-        <label className="flex w-full flex-col gap-1.5 text-left font-bold">
-          Nome do jogador ou equipe
+      <BackButton onClick={() => go('menu')} label="Voltar ao menu" />
+      <form onSubmit={submit} noValidate className="folha mt-2 flex flex-col gap-4 p-5">
+        <p className="typed text-carimbo">Credencial do investigador</p>
+        <h1 className="h-display text-3xl">Quem vai investigar?</h1>
+        <p className="text-base leading-snug text-tinta/80">O nome aparece no ranking e no telão da turma. Não pedimos nenhum outro dado.</p>
+        <label className="flex flex-col gap-1.5 font-bold">
+          Nome do jogador ou da equipe
           <input
             value={name}
             onChange={(e) => {
@@ -48,37 +44,41 @@ export function Identify() {
             placeholder="Ex.: Equipe Mastócito"
             aria-invalid={!!error}
             aria-describedby="name-help"
-            className="min-h-[54px] rounded-2xl border-2 border-cyan/50 bg-night px-4 text-lg font-bold text-cream placeholder:text-cream/40 focus:border-arcade focus:outline-none"
+            className="min-h-[54px] rounded-[10px] border-2 border-tinta/20 bg-white px-4 text-lg font-bold text-tinta placeholder:font-normal placeholder:text-tinta/40 focus:border-lamina focus:outline-none"
             autoFocus
           />
-          <span id="name-help" className={`text-sm ${error ? 'text-[#ff8a80]' : 'text-cream/60'}`}>
-            {error ?? `De 2 a ${NAME_MAX} caracteres.`}
+          <span id="name-help" className={`text-sm font-normal ${error ? 'text-carimbo' : 'text-tinta/60'}`}>
+            {error ?? `De 2 a ${NAME_MAX} caracteres. Quem joga de novo com o mesmo nome fica com o melhor resultado.`}
           </span>
         </label>
-        <GameButton type="submit" block icon={<BadgeCheck size={22} />} sound="carimbo">
-          Começar
-        </GameButton>
-        {session && (
-          <button type="button" className="min-h-[44px] text-sm font-bold text-cream/80 underline" onClick={() => go('cases')}>
-            Continuar como {session.player}
-          </button>
-        )}
+        <Button type="submit" block icon={<BadgeCheck size={20} />} sound="carimbo">
+          Entrar no departamento
+        </Button>
       </form>
-      <Modal
+      {session && (
+        <button type="button" className="min-h-[44px] text-sm text-papel/75 underline underline-offset-4" onClick={() => go('cases')}>
+          Continuar como {session.player}
+        </button>
+      )}
+      <Sheet
         open={confirm}
         onClose={() => setConfirm(false)}
-        title="Iniciar nova partida?"
+        title="Começar uma nova partida?"
         footer={
           <div className="grid grid-cols-2 gap-2">
-            <GameButton variant="ghost" onClick={() => setConfirm(false)}>Cancelar</GameButton>
-            <GameButton variant="danger" onClick={start}>Nova partida</GameButton>
+            <Button variant="linha" onClick={() => setConfirm(false)}>
+              Cancelar
+            </Button>
+            <Button variant="carimbo" onClick={start}>
+              Nova partida
+            </Button>
           </div>
         }
       >
-        <p className="font-semibold">
-          O progresso de <strong>{session?.player}</strong> neste aparelho será substituído (casos, tempos e pontos). Resultados já enviados ao ranking continuam lá.
+        <p>
+          O progresso de <strong>{session?.player}</strong> neste aparelho será substituído. O que já foi enviado ao ranking continua lá.
         </p>
-      </Modal>
+      </Sheet>
     </div>
   );
 }
