@@ -112,7 +112,7 @@ function Telao({ onClose }: { onClose: () => void }) {
             </ol>
           )}
           {rest.length > 0 && (
-            <ol className="grid gap-2 xl:grid-cols-2" start={4}>
+            <ol className="grid gap-2 2xl:grid-cols-2" start={4}>
               <AnimatePresence>
                 {rest.map((r) => (
                   <motion.li layout key={r.session_id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mesa flex items-center gap-4 px-5 py-3 text-xl">
