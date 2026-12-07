@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { BookOpen, Play, Trophy, Users } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { A } from '../data/assets';
+import { CASES } from '../data/cases';
 import { ratioOf } from '../data/ratios';
 import { AudioSettings } from '../components/AudioSettings';
 import { Button } from '../components/ui';
@@ -68,6 +69,21 @@ export function Menu() {
             Como jogar
           </Button>
         </div>
+        {/* Os pacientes da temporada, presos no mural como fotos de caso */}
+        <ul className="mt-3 grid grid-cols-3 gap-3 px-1" aria-label="Casos desta temporada">
+          {CASES.map((c, i) => (
+            <li key={c.id} className={`flex flex-col items-center ${['-rotate-3', 'rotate-2', '-rotate-1'][i]}`}>
+              <span className="relative w-full bg-white p-1.5 pb-1 shadow-folha">
+                <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-carimbo ring-2 ring-white/80" aria-hidden="true" />
+                <span className="grid aspect-square place-items-center bg-[#efe8da]">
+                  <img src={c.cover} alt="" className="max-h-full max-w-full object-contain p-1" loading="lazy" />
+                </span>
+                <span className="typed block pt-1 text-center text-[11px] text-tinta">Caso {c.number}</span>
+              </span>
+              <span className="mt-1.5 text-center text-xs leading-tight text-papel/70">{c.patient.replace(/,\s*[^,]+$/, '')}</span>
+            </li>
+          ))}
+        </ul>
         <button type="button" onClick={() => go('credits')} className="min-h-[44px] text-sm text-papel/60 underline underline-offset-4">
           Créditos e fontes
         </button>

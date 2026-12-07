@@ -1,5 +1,33 @@
 # Relatório de testes
 
+## Versão 3.2 — melhorias de tela e de jogabilidade
+
+O que mudou está em `docs/melhorias-v3.2.md`. Todos os testes abaixo rodaram contra o build final desta versão (`npm run build` + `vite preview`).
+
+### Auditoria visual (antes das mudanças)
+
+Capturas de todas as telas (menu, identificação, dossiês, chamado, missão, conversa, lupa, laudo, análise, quadro, veredito, relatório, ranking, rodada relâmpago, resultado final) em 320 × 568, 390 × 844 e 1280 × 800. Problemas encontrados: avisos cobrindo o placar; "+250" parado por cima do texto; nomes das etapas cortados no celular; botões quebrando em duas linhas ("Conferir sequência (erro custa 75)", "Começar: o cronômetro dispara agora", "Como jogar" em 320 px); seta do aviso de arraste sobre o texto; foto do animal cobrindo a nota no resultado final; rodada relâmpago sem retorno visível do acerto; menu com metade da tela vazia; emenda no fundo em páginas longas.
+
+### Testes automatizados — `npm test`: 80 passando
+
+Os 78 da versão 3.1 e mais 2 de tela: o laudo errado mostra a perda e "combo zerado" (e o acerto mostra o multiplicador); o botão do quadro tem rótulo curto, fica desativado até preencher e tem o custo do erro escrito ao lado.
+
+### Campanha completa com toque real (`e2e4.py`)
+
+Em **320 × 568, 360 × 800, 390 × 844, 430 × 932, 768 × 1024, 1280 × 800 e 1920 × 1080**: todas as verificações da versão 3.1 (lupa, alternativas neutras, revisão sem pontos, nova partida sem sobras, recarga no meio do caso, alfinetes sem sobreposição) e as pontuações 1.485 (Caso 001 com erros), 2.100 / 2.340 / 2.580 e relâmpago 1.035, total **8.055 nas 7 telas**. Nenhum erro de JavaScript e nenhuma rolagem horizontal. Verificado à parte: o placar fica preso no topo ao rolar (posição y = 0) e o aviso aparece na base da tela.
+
+### Robô "novato" e estresse
+
+- Novato (só segue "Próximo passo"), 320 × 568 e 390 × 844: concluiu os três casos, 18 toques na orientação, **0 vezes sem saber o que fazer**.
+- Estresse ("macaco", 8 ou 16 ações aleatórias por passo, inclusive rotação de tela e Esc): **12 execuções** em 320, 360, 390 e 430 px. Todas concluíram os três casos, sem erro de JavaScript e sem nenhuma invariante de pontuação violada.
+- Rodada relâmpago (`stress_final.py`): rajada de 12 toques registrou 12 respostas, uma por afirmação; tempo esgotado encerrou a rodada.
+
+### Problemas encontrados pelos testes desta versão
+
+1. Numa campanha em 430 × 932, a rodada relâmpago deu 915 em vez de 1.035. Causa: durante os 0,18 s em que o cartão anterior sai da tela, o robô lia o texto do cartão errado. Para o jogador não havia erro (o botão sempre responde a afirmação da vez), mas um segundo toque rápido na mesma afirmação tocava o som e mostrava o retorno duas vezes. Corrigido: um toque por afirmação, e os botões informam qual afirmação respondem (o robô passou a ler daí).
+2. Numa execução de estresse com três robôs ao mesmo tempo, o robô tentou tocar em "Continuar" numa janela que o próprio macaco tinha acabado de fechar com Esc e esperou 30 s. Era uma corrida do robô, não do jogo: a mesma semente, rodada de novo, passou. O robô agora tolera a janela fechando.
+3. No resultado final, a primeira correção dos cartões dos casos deixou as fotos grandes demais (altura em porcentagem dentro de grade). Corrigido com altura fixa; conferido na captura.
+
 ## Versão 3.1 — correções de usabilidade da homologação
 
 ### Testes automatizados — `npm test`: 78 passando

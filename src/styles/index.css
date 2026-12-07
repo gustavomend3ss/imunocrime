@@ -10,6 +10,8 @@
     color-scheme: dark;
   }
   html {
+    /* o placar do caso fica fixo no topo: rolagens automáticas param abaixo dele */
+    scroll-padding-top: 76px;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
@@ -19,8 +21,16 @@
     min-height: 100dvh;
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
-    background-image: radial-gradient(140% 90% at 50% 10%, #22392f 0%, #1c3129 45%, #14231d 100%);
-    background-attachment: fixed;
+  }
+  /* Fundo fixo numa camada própria: background-attachment: fixed é ignorado no iOS e deixava
+     uma emenda visível ao rolar páginas longas. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(140% 90% at 50% 10%, #22392f 0%, #1c3129 45%, #14231d 100%);
   }
   body.no-scroll {
     overflow: hidden;
@@ -80,6 +90,11 @@
   }
   .btn svg {
     flex-shrink: 0;
+  }
+  @media (max-width: 359px) {
+    .btn {
+      @apply gap-1.5 px-3;
+    }
   }
   .btn:active:not(:disabled) {
     transform: translateY(2px);

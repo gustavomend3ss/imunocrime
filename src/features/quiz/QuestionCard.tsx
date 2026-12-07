@@ -96,9 +96,12 @@ export function QuestionCard({ question, record, seed, onPick, last, stamps = { 
       {last && (
         <div className="flex items-center justify-between gap-3 pt-1" aria-live="polite">
           <Stamp text={last.correct ? stamps.ok : stamps.bad} tone={last.correct ? 'confirma' : 'carimbo'} />
-          <span className={`num font-display text-xl font-extrabold ${last.pts >= 0 ? 'text-confirma' : 'text-carimbo'}`}>
-            {last.pts > 0 ? `+${last.pts}` : last.pts}
-            {last.correct && last.mult > 1 && last.pts > 50 && <span className="ml-1 text-sm font-bold text-[#8e6f37]">combo {fmtMult(last.mult)}</span>}
+          <span className="flex flex-col items-end text-right">
+            <span className={`num whitespace-nowrap font-display text-xl font-extrabold ${last.pts > 0 ? 'text-confirma' : last.pts < 0 ? 'text-carimbo' : 'text-tinta/70'}`}>
+              {last.pts > 0 ? `+${last.pts}` : last.pts}
+            </span>
+            {last.correct && last.mult > 1 && last.pts > 50 && <span className="whitespace-nowrap text-sm font-bold text-[#8e6f37]">combo {fmtMult(last.mult)}</span>}
+            {!last.correct && last.pts < 0 && <span className="whitespace-nowrap text-sm font-bold text-carimbo/80">combo zerado</span>}
           </span>
         </div>
       )}

@@ -4,7 +4,7 @@ import { CheckCircle2, RotateCcw, Undo2, XCircle } from 'lucide-react';
 import { audio } from '../../services/audio';
 import type { Challenge } from '../../types/game';
 import { Button } from '../../components/ui';
-import { seededShuffle } from '../../utils/rules';
+import { PTS, seededShuffle } from '../../utils/rules';
 
 interface Props {
   challenge: Challenge;
@@ -125,11 +125,16 @@ export function SequenceBoard({ challenge, attempt, locked, wrong, seed, onChang
       )}
 
       {!locked && (
-        <div className="grid grid-cols-[auto_1fr] gap-2">
-          <Button variant="linha" icon={<RotateCcw size={18} />} onClick={() => onChange([])} disabled={!attempt.some(Boolean)} aria-label="Recomeçar sequência" />
-          <Button onClick={onConfirm} disabled={!filled} sound={null}>
-            Conferir sequência (erro custa 75)
-          </Button>
+        <div className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-[auto_1fr] gap-2">
+            <Button variant="linha" icon={<RotateCcw size={18} />} onClick={() => onChange([])} disabled={!attempt.some(Boolean)} aria-label="Recomeçar sequência" />
+            <Button onClick={onConfirm} disabled={!filled} sound={null} aria-describedby="custo-conferir">
+              Conferir sequência
+            </Button>
+          </div>
+          <p id="custo-conferir" className="text-center text-xs text-papel/65">
+            {filled ? `Cada conferência errada custa ${-PTS.quadroErro} pontos.` : `Preencha os ${n} espaços para conferir. Erro custa ${-PTS.quadroErro} pontos.`}
+          </p>
         </div>
       )}
     </div>

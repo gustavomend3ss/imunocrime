@@ -17,7 +17,7 @@ with sync_playwright() as p:
         if pg.get_by_role("button", name="Ver a missão").count(): break
         pg.locator("button[data-autofocus]").last.click(); pg.wait_for_timeout(120)
     pg.get_by_role("button", name="Ver a missão").click()
-    pg.get_by_role("button", name="Começar: o cronômetro dispara agora").click(); pg.wait_for_timeout(900)
+    pg.get_by_role("button", name="Começar a investigação").click(); pg.wait_for_timeout(900)
 
     # 1) lupa: o que acontece depois de achar o parasito?
     pg.get_by_role("button", name="Examinar o pelo de Bento com a lupa").tap(); pg.wait_for_timeout(500)

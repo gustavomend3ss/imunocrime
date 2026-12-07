@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, X, Zap } from 'lucide-react';
 import { useGame } from '../context/GameContext';
@@ -19,7 +19,9 @@ export function Blitz() {
   const left = b.startedAt ? Math.max(0, BLITZ_SECONDS * 1000 - (now - b.startedAt)) : BLITZ_SECONDS * 1000;
   const idx = b.answers.length;
   const item = items[idx];
-  const [flash, setFlash] = useState<{ ok: boolean; k: number } | null>(null);
+  // um toque por afirmação: um segundo toque antes da tela atualizar não conta nem toca som de novo
+  const picked = useRef<string | null>(null);
+  const [flash, setFlash] = useState<{ ok: boolean; pts: number; truth: boolean; k: number } | null>(null);
 
   let streak = 0;
   for (let i = b.answers.length - 1; i >= 0 && b.answers[i].correct; i--) streak++;
@@ -41,13 +43,15 @@ export function Blitz() {
 
   const pick = useCallback(
     (v: boolean) => {
-      if (!running || !item) return;
+      if (!running || !item || picked.current === item.id) return;
+      picked.current = item.id;
       const correct = v === item.truth;
+      const pts = answerBlitz(b, item, v).pts;
       updateBlitz((x) => answerBlitz(x, item, v).blitz);
       sfx(correct ? 'acerto' : 'erro');
-      setFlash({ ok: correct, k: Date.now() });
+      setFlash({ ok: correct, pts, truth: item.truth, k: Date.now() });
     },
-    [running, item, updateBlitz, sfx],
+    [running, item, b, updateBlitz, sfx],
   );
 
   useEffect(() => {
@@ -133,9 +137,18 @@ export function Blitz() {
       <div className="h-2 overflow-hidden rounded-full bg-breu" aria-hidden="true">
         <div className={`h-full ${secs <= 10 ? 'bg-carimbo' : 'bg-ouro'}`} style={{ width: `${(left / (BLITZ_SECONDS * 1000)) * 100}%` }} />
       </div>
-      <p className="num text-sm text-papel/60">
-        Afirmação {Math.min(idx + 1, BLITZ.length)} de {BLITZ.length}
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="num shrink-0 text-sm text-papel/60">
+          Afirmação {Math.min(idx + 1, BLITZ.length)} de {BLITZ.length}
+        </p>
+        {/* Trilha das respostas: verde acertou, vermelho errou */}
+        <ol className="flex flex-wrap justify-end gap-[3px]" aria-hidden="true" data-blitz-track>
+          {items.map((it, i) => {
+            const a = b.answers[i];
+            return <li key={it.id} className={`h-2 w-2 rounded-full ${a ? (a.correct ? 'bg-confirma' : 'bg-carimbo') : i === idx ? 'bg-ouro' : 'bg-papel/15'}`} />;
+          })}
+        </ol>
+      </div>
 
       <div className="relative grid min-h-[220px] place-items-center">
         <AnimatePresence mode="popLayout">
@@ -153,27 +166,28 @@ export function Blitz() {
             </motion.p>
           )}
         </AnimatePresence>
-        <AnimatePresence>
-          {flash && (
-            <motion.span
-              key={flash.k}
-              initial={{ scale: 0.5, opacity: 1 }}
-              animate={{ scale: 1, opacity: 0 }}
-              transition={{ duration: 0.6 }}
-              className={`pointer-events-none absolute -top-3 right-2 grid h-14 w-14 place-items-center rounded-full ${flash.ok ? 'bg-confirma' : 'bg-carimbo'} text-papel shadow-folha`}
-              aria-hidden="true"
-            >
-              {flash.ok ? <Check size={30} /> : <X size={30} />}
-            </motion.span>
-          )}
-        </AnimatePresence>
+      </div>
+
+      {/* Resultado da afirmação anterior: no erro, já mostra a resposta certa (aprende sem parar o jogo) */}
+      <div className="grid min-h-[52px] place-items-center text-center" aria-live="polite" data-blitz-feedback>
+        {flash && (
+          <motion.p
+            key={flash.k}
+            initial={{ y: 6, opacity: 0.4 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.12 }}
+            className={`num rounded-[10px] px-4 py-2 font-display text-lg font-bold ${flash.ok ? 'bg-confirma/25 text-papel' : 'bg-carimbo/30 text-papel'}`}
+          >
+            {flash.ok ? `Certo · +${flash.pts}` : `Errou: era ${flash.truth ? 'verdadeira' : 'falsa'} · ${flash.pts}`}
+          </motion.p>
+        )}
       </div>
 
       <div className="mt-auto grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => pick(true)} className="btn min-h-[88px] bg-confirma px-3 text-lg sm:text-xl text-papel shadow-botao">
+        <button type="button" onClick={() => pick(true)} data-item={item?.id} className="btn min-h-[88px] bg-confirma px-3 text-lg sm:text-xl text-papel shadow-botao">
           <Check size={24} aria-hidden="true" className="max-[379px]:hidden" /> Verdadeiro
         </button>
-        <button type="button" onClick={() => pick(false)} className="btn min-h-[88px] bg-carimbo px-3 text-lg sm:text-xl text-papel shadow-botao">
+        <button type="button" onClick={() => pick(false)} data-item={item?.id} className="btn min-h-[88px] bg-carimbo px-3 text-lg sm:text-xl text-papel shadow-botao">
           <X size={24} aria-hidden="true" className="max-[379px]:hidden" /> Falso
         </button>
       </div>

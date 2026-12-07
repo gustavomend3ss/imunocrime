@@ -179,7 +179,7 @@ def start_case(pg, case):
     pg.wait_for_timeout(700)
     finish_dialogue(pg, "Ver a missão")
     pg.wait_for_timeout(250)
-    tap(pg.get_by_role("button", name="Começar: o cronômetro dispara agora"))
+    tap(pg.get_by_role("button", name="Começar a investigação"))
     pg.wait_for_timeout(900)
 
 
@@ -310,9 +310,10 @@ with sync_playwright() as p:
         play(pg, CASES[2], use_guide=True)
         tap(pg.get_by_role("button", name="Rodada relâmpago")); pg.wait_for_timeout(500)
         tap(pg.get_by_role("button", name="Valendo!")); pg.wait_for_timeout(300)
-        truth = {x["text"]: x["truth"] for x in BLITZ}
+        truth = {x["id"]: x["truth"] for x in BLITZ}
         for n in range(len(BLITZ)):
-            t = pg.locator("p.folha").first.inner_text()
+            # a afirmação da vez vem do próprio botão (o cartão anterior ainda pode estar saindo da tela)
+            t = pg.get_by_role("button", name="Verdadeiro").get_attribute("data-item")
             tap(pg.get_by_role("button", name="Verdadeiro" if truth[t] else "Falso")); pg.wait_for_timeout(220)
         pg.wait_for_timeout(1300)
         bl = int(pg.locator("p.h-display.num").first.inner_text())

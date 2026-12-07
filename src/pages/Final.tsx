@@ -86,12 +86,18 @@ export function Final() {
           const p = session.cases[c.id];
           const sc = caseScore(p);
           return (
-            <li key={c.id} className="folha-kraft relative flex flex-col items-center p-2 text-center">
-              <img src={c.cover} alt="" className="h-12 w-auto" />
+            <li key={c.id} className="folha-kraft flex flex-col items-center gap-0.5 p-2 text-center">
+              <img src={c.cover} alt="" className="h-14 w-auto max-w-full object-contain" />
               <span className="typed text-xs">Caso {c.number}</span>
-              <span className="num text-sm font-bold">{sc}</span>
+              <span className="flex items-center gap-1.5">
+                <span className="num text-base font-bold">{sc}</span>
+                {p.status === 'solved' && (
+                  <span className="stamp rotate-[-6deg] border-carimbo px-1 py-0 text-sm leading-tight text-carimbo" aria-label={`nota ${grade(sc, maxScore(c))}`}>
+                    {grade(sc, maxScore(c))}
+                  </span>
+                )}
+              </span>
               <span className="num text-xs text-tinta/70">{formatMMSS(elapsedMs(p, Date.now()))}</span>
-              {p.status === 'solved' && <span className="stamp absolute right-1 top-1 border-carimbo px-1.5 py-0.5 text-base text-carimbo">{grade(sc, maxScore(c))}</span>}
             </li>
           );
         })}

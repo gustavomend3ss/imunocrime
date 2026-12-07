@@ -25,6 +25,14 @@ export const SFX = {
 } as const;
 
 export type SfxName = keyof typeof SFX;
+
+/** Vibração: acerto é um toque curto; erro, dois toques — dá para sentir sem olhar a tela. */
+const HAPTIC: Partial<Record<SfxName, number | number[]>> = {
+  acerto: 14,
+  carimbo: 14,
+  descoberta: 10,
+  erro: [35, 45, 35],
+};
 export type Track = 'trilha' | 'rural' | 'laboratorio' | null;
 
 const TRACKS: Record<Exclude<Track, null>, { file: string; gain: number }> = {
@@ -95,6 +103,7 @@ class AudioManager {
   }
 
   play(name: SfxName) {
+    this.buzz(name);
     if (!this.unlocked || this.prefs.muted || !this.ctx || !this.sfxGain) return;
     const now = performance.now();
     if (now - (this.lastPlay.get(name) ?? 0) < 90) return; // evita repetição em rajada
@@ -110,6 +119,17 @@ class AudioManager {
       src.onended = () => (this.active = Math.max(0, this.active - 1));
       src.start();
     });
+  }
+
+  /** Vibração curta nos celulares que suportam (Android). Segue o "mudo" do jogo. */
+  private buzz(name: SfxName) {
+    const pattern = HAPTIC[name];
+    if (!pattern || this.prefs.muted || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    try {
+      navigator.vibrate(pattern);
+    } catch {
+      /* alguns navegadores bloqueiam vibração sem gesto do usuário */
+    }
   }
 
   /** Troca a faixa de fundo; a mesma faixa nunca é reiniciada nem duplicada. */

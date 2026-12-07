@@ -107,6 +107,7 @@ docs/                testes, limitações, pendências, inventário
 ## Documentação
 
 - [docs/correcoes-usabilidade.md](docs/correcoes-usabilidade.md) — relatos da homologação, causas e correções
+- [docs/melhorias-v3.2.md](docs/melhorias-v3.2.md) — melhorias de tela e de jogabilidade da versão 3.2
 - [docs/relatorio-testes.md](docs/relatorio-testes.md)
 - [docs/limitacoes.md](docs/limitacoes.md)
 - [docs/pendencias-cientificas.md](docs/pendencias-cientificas.md)

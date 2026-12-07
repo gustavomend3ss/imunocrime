@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CASES } from '../src/data/cases';
 import { NEUTRAL_OPTION, QuestionCard } from '../src/features/quiz/QuestionCard';
 import { LensInspector } from '../src/features/investigation/LensInspector';
+import { SequenceBoard } from '../src/features/investigation/SequenceBoard';
 
 beforeAll(() => {
   // jsdom não tem ResizeObserver nem matchMedia
@@ -144,5 +145,29 @@ describe('lupa (regressão)', () => {
       fireEvent.pointerUp(area, { clientX: 184, clientY: 150, pointerId: 1 });
     });
     expect(found).not.toHaveBeenCalled();
+  });
+});
+
+describe('v3.2: retorno de pontos e quadro', () => {
+  it('erro mostra a perda e avisa que o combo zerou; acerto com combo mostra o multiplicador', () => {
+    const q = CASES[0].evidence[0].laudo;
+    const wrong = [0, 1, 2].find((i) => i !== q.answer)!;
+    const { rerender } = render(
+      <QuestionCard question={q} seed="s" onPick={() => undefined} record={{ picks: [wrong], correct: false, done: false }} last={{ correct: false, pts: -40, mult: 1 }} />,
+    );
+    expect(screen.getByText('-40')).toBeTruthy();
+    expect(screen.getByText('combo zerado')).toBeTruthy();
+    rerender(<QuestionCard question={q} seed="s" onPick={() => undefined} record={{ picks: [q.answer], correct: true, done: true }} last={{ correct: true, pts: 150, mult: 1.5 }} />);
+    expect(screen.getByText('+150')).toBeTruthy();
+    expect(screen.getByText(/combo ×1,5/)).toBeTruthy();
+    expect(screen.queryByText('combo zerado')).toBeNull();
+  });
+
+  it('o botão do quadro tem rótulo curto e o custo do erro fica escrito ao lado', () => {
+    const c = CASES[0];
+    render(<SequenceBoard challenge={c.challenge} attempt={[]} locked={false} wrong={[]} seed="s" onChange={() => undefined} onConfirm={() => undefined} />);
+    const btn = screen.getByRole('button', { name: 'Conferir sequência' }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(document.getElementById(btn.getAttribute('aria-describedby')!)!.textContent).toMatch(/custa 75 pontos/);
   });
 });

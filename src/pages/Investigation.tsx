@@ -66,6 +66,16 @@ export function Investigation() {
   const [closing, setClosing] = useState(false);
 
   const wide = useMedia('(min-width: 1024px)');
+  // O placar ganha fundo só quando gruda no topo (antes disso, fica transparente sobre a página).
+  const hudSentinel = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = hudSentinel.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const panoRef = useRef<PanoramaHandle>(null);
   const guideRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -137,7 +147,7 @@ export function Investigation() {
 
   const openEvidence = (e: Evidence, tab?: string) => {
     if (pending && pending.id !== e.id) {
-      flash(`Primeiro responda o laudo da pista ${pending.id}`, 'carimbo');
+      // a própria janela do laudo já explica o bloqueio; um aviso por cima cobriria as alternativas
       setOpen({ ev: pending });
       return;
     }
@@ -273,30 +283,44 @@ export function Investigation() {
 
   // ---------------------------------------------------------------- blocos
   const header = (
-    <header className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <BackButton onClick={() => setExitOpen(true)} label="Sair do caso" />
-        <div className="min-w-0 flex-1">
-          <p className="typed truncate text-brilho">Caso {data.number}</p>
-          <h1 className="h-display truncate text-xl sm:text-2xl">{data.title}</h1>
-        </div>
-        <AudioSettings />
+    <header className="flex items-center gap-2">
+      <BackButton onClick={() => setExitOpen(true)} label="Sair do caso" />
+      <div className="min-w-0 flex-1">
+        <p className="typed truncate text-brilho">Caso {data.number}</p>
+        <h1 className="h-display line-clamp-2 text-xl leading-tight sm:text-2xl">{data.title}</h1>
       </div>
-      <div className="flex items-center gap-3">
-        <ol className="grid flex-1 grid-cols-4 gap-1" aria-label="Etapas do caso">
+      <AudioSettings />
+    </header>
+  );
+
+  // Placar fixo: etapas, cronômetro e pontos ficam visíveis enquanto a página rola.
+  const hud = (
+    <div
+      className={`sticky top-0 z-30 -mx-4 flex items-center gap-2 border-b px-4 py-2 transition-colors duration-150 sm:gap-3 lg:-mx-8 lg:px-8 ${
+        stuck ? 'border-papel/10 bg-mata shadow-[0_8px_20px_rgba(0,0,0,0.35)]' : 'border-transparent'
+      }`}
+      style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}
+      data-hud
+      data-stuck={stuck ? 'true' : undefined}
+    >
+      <div className="min-w-0 flex-1">
+        <ol className="grid grid-cols-4 gap-1" aria-label="Etapas do caso">
           {STEPS.map((s, i) => (
             <li key={s.id} className="flex min-w-0 flex-col gap-1">
               <span className={`h-1.5 rounded-full ${i < stepIndex ? 'bg-confirma' : i === stepIndex ? 'bg-ouro' : 'bg-papel/15'}`} />
-              <span className={`truncate text-xs ${i === stepIndex ? 'font-bold text-papel' : 'text-papel/55 max-[379px]:invisible'}`} aria-current={i === stepIndex ? 'step' : undefined}>
+              <span className={`hidden truncate text-xs sm:block ${i === stepIndex ? 'font-bold text-papel' : 'text-papel/55'}`} aria-current={i === stepIndex ? 'step' : undefined}>
                 {s.label}
               </span>
             </li>
           ))}
         </ol>
-        <CaseTimer startedAt={p.startedAt} endedAt={p.endedAt} parMs={data.parMs} />
-        <ScoreTag score={score} streak={p.streak} />
+        <p className="mt-1 truncate text-xs sm:hidden" aria-hidden="true">
+          <strong>{STEPS[stepIndex].label}</strong> <span className="num text-papel/60">{stepIndex + 1}/4</span>
+        </p>
       </div>
-    </header>
+      <CaseTimer startedAt={p.startedAt} endedAt={p.endedAt} parMs={data.parMs} />
+      <ScoreTag score={score} streak={p.streak} />
+    </div>
   );
 
   const counters = (
@@ -515,7 +539,7 @@ export function Investigation() {
         )}
         {p.boardErrors > 1 && !p.boardSolved && <p className="rounded-[10px] bg-carimbo/20 p-3 text-sm leading-snug">{data.challenge.wrongFeedback}</p>}
         <Button variant="linha" icon={<Lightbulb size={18} />} onClick={() => setHint({ asking: true })}>
-          Pedir dica científica do quadro ({PTS.dica})
+          Pedir dica científica ({PTS.dica})
         </Button>
       </div>
     );
@@ -551,6 +575,8 @@ export function Investigation() {
   return (
     <div className="page-wide 2xl:max-w-[1440px]">
       {header}
+      <div ref={hudSentinel} className="-mb-4 h-px" aria-hidden="true" />
+      {hud}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="min-w-0">{main}</div>
         <aside className="flex flex-col gap-3">

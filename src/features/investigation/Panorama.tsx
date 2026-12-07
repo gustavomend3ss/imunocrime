@@ -221,9 +221,11 @@ export const Panorama = forwardRef<PanoramaHandle, Props>(function Panorama({ sc
         {scrolls && dragHint && pins.length > 0 && (
           <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center" aria-hidden="true" data-drag-hint>
             <span className="flex items-center gap-2 rounded-full bg-breu/85 px-4 py-2 text-sm font-bold text-papel shadow-folha">
-              <motion.span animate={{ x: [-12, 12, -12] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}>
-                <MoveHorizontal size={20} />
-              </motion.span>
+              <span className="flex w-9 shrink-0 justify-center" aria-hidden="true">
+                <motion.span animate={{ x: [-7, 7, -7] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}>
+                  <MoveHorizontal size={20} />
+                </motion.span>
+              </span>
               Arraste o cenário para os lados
             </span>
           </div>

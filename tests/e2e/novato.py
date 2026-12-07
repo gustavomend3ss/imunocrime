@@ -157,7 +157,10 @@ def monkey(pg, n):
         # se o macaco abriu "Sair do caso", fica no caso
         cont = pg.get_by_role("button", name="Continuar", exact=True)
         if cont.count() and pg.get_by_text("Sair do caso?").count():
-            cont.first.tap()
+            try:
+                cont.first.tap(timeout=2000)  # a janela pode já estar fechando (Esc do macaco)
+            except Exception:
+                pass
     # deixa a tela num estado conhecido
     for _ in range(4):
         if dialog_open(pg) and not pg.locator("div[role=dialog] [data-pending]").count():
@@ -286,7 +289,7 @@ with sync_playwright() as p:
                     break
                 tap(pg, pg.locator("button[data-autofocus]").last); pg.wait_for_timeout(100)
             tap(pg, pg.get_by_role("button", name="Ver a missão"))
-            tap(pg, pg.get_by_role("button", name="Começar: o cronômetro dispara agora")); pg.wait_for_timeout(800)
+            tap(pg, pg.get_by_role("button", name="Começar a investigação")); pg.wait_for_timeout(800)
             if investigate(pg, case):
                 finish_case(pg, case)
                 sc = pg.locator("p.h-display.num").first.inner_text()
@@ -299,7 +302,7 @@ with sync_playwright() as p:
             else:
                 break
     except Exception as ex:
-        errors.append(f"EXCEÇÃO: {str(ex)[:300]}")
+        errors.append(f"EXCEÇÃO: {str(ex)[:1500]}")
         pg.screenshot(path=f"e2e-capturas/novato-erro-{W}-{SEED}.png", full_page=True)
     b.close()
 print(json.dumps({"tela": f"{W}x{H}", "macaco": MONKEY, "semente": SEED, "notas": notes, "estat": stats, "erros": errors[:15], "n_erros": len(errors)}, ensure_ascii=False))

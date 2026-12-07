@@ -175,8 +175,17 @@ export function Ranking() {
 
       {rows === null ? (
         <p className="text-center">Carregando…</p>
+      ) : rows.length === 0 && error ? (
+        <div className="mesa flex flex-col items-center gap-3 p-4 text-center" role="alert">
+          <p>
+            Não foi possível carregar o ranking ({error}). Confira a internet; a lista tenta de novo sozinha a cada 15 segundos.
+          </p>
+          <Button variant="linha" icon={<RefreshCw size={18} />} onClick={() => void load()}>
+            Tentar de novo
+          </Button>
+        </div>
       ) : rows.length === 0 ? (
-        <p className="mesa p-4 text-center">{error || 'Nenhum resultado ainda. O primeiro caso resolvido aparece aqui.'}</p>
+        <p className="mesa p-4 text-center">Nenhum resultado ainda. O primeiro caso resolvido aparece aqui.</p>
       ) : (
         <ol className="flex flex-col gap-2" aria-label="Classificação">
           {rows.map((r, i) => {

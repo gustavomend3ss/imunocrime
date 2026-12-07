@@ -128,19 +128,19 @@ export function Sheet({ open, onClose, title, label, children, footer, dismissib
   );
 }
 
-/** Aviso curto no topo da tela (anunciado para leitores de tela). */
+/** Aviso curto na base da tela (anunciado para leitores de tela). Fica longe do placar fixo do topo. */
 export function Toast({ message, tone = 'ouro' }: { message: string | null; tone?: 'ouro' | 'carimbo' | 'confirma' }) {
   const bg = tone === 'carimbo' ? 'bg-carimbo text-papel' : tone === 'confirma' ? 'bg-confirma text-papel' : 'bg-ouro text-breu';
   return (
-    <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4" style={{ top: 'calc(var(--safe-top) + 70px)' }} aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4" style={{ bottom: 'calc(var(--safe-bottom) + 20px)' }} aria-live="polite" data-toast>
       <AnimatePresence>
         {message && (
           <motion.div
             key={message}
-            initial={{ y: -14, opacity: 0 }}
+            initial={{ y: 16, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -10, opacity: 0 }}
-            className={`max-w-[440px] rounded-[10px] px-4 py-2 text-center font-display text-base font-bold shadow-folha ${bg}`}
+            exit={{ y: 12, opacity: 0 }}
+            className={`max-w-[440px] rounded-[10px] px-4 py-2.5 text-center font-display text-base font-bold shadow-[0_10px_30px_rgba(0,0,0,0.45)] ${bg}`}
           >
             {message}
           </motion.div>

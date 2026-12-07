@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { MapPin, Play, Stethoscope } from 'lucide-react';
+import { ChevronDown, MapPin, Play, Stethoscope } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { getCase } from '../data/cases';
 import { BackButton, Button } from '../components/ui';
@@ -14,6 +14,7 @@ export function CaseIntro() {
   const { caseId, go, beginCase, track } = useGame();
   const c = getCase(caseId!);
   const [step, setStep] = useState<'talk' | 'mission'>('talk');
+  const [rulesOpen, setRulesOpen] = useState(c.number === '001');
   useEffect(() => track(c.scenes[0].ambience ?? 'trilha'), [c, track]);
 
   const start = () => {
@@ -50,8 +51,12 @@ export function CaseIntro() {
             <p className="typed text-carimbo">Missão</p>
             <p className="mt-1 text-lg leading-snug">{c.mission}</p>
           </div>
-          <div>
-            <h2 className="h-section mb-2">Como os pontos funcionam aqui</h2>
+          {/* As regras abrem sozinhas só no primeiro caso; nos outros ficam recolhidas (são as mesmas). */}
+          <details open={rulesOpen} onToggle={(e) => setRulesOpen(e.currentTarget.open)} className="group">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-[8px] font-display text-lg font-bold [&::-webkit-details-marker]:hidden">
+              Como os pontos funcionam
+              <ChevronDown size={20} className="shrink-0 transition group-open:rotate-180" aria-hidden="true" />
+            </summary>
             <table className="w-full text-sm">
               <tbody className="[&_td]:py-1.5 [&_tr]:border-b [&_tr]:border-tinta/10">
                 <tr>
@@ -92,11 +97,17 @@ export function CaseIntro() {
                 </tr>
               </tbody>
             </table>
-            <p className="num mt-2 text-sm text-tinta/70">Pontuação máxima do caso: {maxScore(c)}.</p>
+          </details>
+          <p className="num -mb-2 flex flex-wrap justify-between gap-x-3 text-sm text-tinta/75">
+            <span>Máximo do caso: {maxScore(c)} pontos</span>
+            {!rulesOpen && <span>Bônus integral até {formatMMSS(c.parMs)}</span>}
+          </p>
+          <div className="flex flex-col gap-1.5">
+            <Button block icon={<Play size={18} />} onClick={start} sound="transicao">
+              Começar a investigação
+            </Button>
+            <p className="text-center text-xs text-tinta/65">O cronômetro começa no toque.</p>
           </div>
-          <Button block icon={<Play size={18} />} onClick={start} sound="transicao">
-            Começar: o cronômetro dispara agora
-          </Button>
         </motion.section>
       )}
     </div>
