@@ -21,14 +21,14 @@ export function Menu() {
         <AudioSettings />
       </div>
 
-      {/* Abertura: a sala do departamento, com a Dra. Helena à frente do mural de pistas */}
+      {/* Abertura: a sala do departamento, com a Dra. Vanessa à frente do mural de pistas */}
       <div className="relative">
         <div className="overflow-hidden rounded-[12px] ring-1 ring-papel/15" style={{ aspectRatio: String(ratio) }}>
           <img src={A.scenarios.escritorio} alt="Sala do Departamento de Investigação Imunológica" className="h-full w-full" />
         </div>
         <motion.img
           src={A.characters.helena}
-          alt="Dra. Helena, médica-veterinária"
+          alt="Dra. Vanessa Paulino, médica-veterinária"
           initial={{ y: 24, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.2, type: 'spring', damping: 18 }}

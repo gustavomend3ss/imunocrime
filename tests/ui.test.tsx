@@ -90,7 +90,7 @@ describe('alternativas neutras antes da resposta (regressão)', () => {
 });
 
 describe('lupa (regressão)', () => {
-  const props = { image: '/x.webp', imageAlt: 'Bento', marker: '/m.webp', target: { x: 46, y: 50, r: 10 }, instruction: 'Arraste' };
+  const props = { image: '/x.webp', imageAlt: 'Sâmara', marker: '/m.webp', target: { x: 46, y: 50, r: 10 }, instruction: 'Arraste' };
 
   function stubRect(el: Element) {
     (el as HTMLElement).getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300, x: 0, y: 0, toJSON: () => ({}) });

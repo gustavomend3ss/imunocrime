@@ -8,9 +8,9 @@ Versão publicada: <https://imunocrime.vercel.app>
 
 | Caso | Tema | Paciente | Pistas | Sequência | Máximo |
 |---|---|---|---|---|---|
-| 001 — O invasor silencioso (fácil) | Imunidade natural | Bento (bovino) | 5 | 4 etapas | 2.100 |
-| 002 — O mistério da coceira (média) | Hipersensibilidade | Luna (cadela) | 6 | 5 etapas | 2.340 |
-| 003 — A proteção invisível (difícil) | Imunidade induzida e vacina Bm86 | Aurora, Estrela e Fortuna | 7 | 6 etapas | 2.580 |
+| 001 — O invasor silencioso (fácil) | Imunidade natural | Sâmara (vaca) | 5 | 4 etapas | 2.100 |
+| 002 — O mistério da coceira (média) | Hipersensibilidade | Lívia (cadela) | 6 | 5 etapas | 2.340 |
+| 003 — A proteção invisível (difícil) | Imunidade induzida e vacina Bm86 | Kaily, Kau e Vic (vacas) | 7 | 6 etapas | 2.580 |
 | Rodada relâmpago | Os três temas | — | 20 afirmações | — | 1.035 |
 
 Textos, diálogos, pistas e condições de desbloqueio seguem os roteiros `ImunoCrime_Caso_00X.pdf`.
@@ -21,7 +21,7 @@ Cada caso tem quatro etapas:
 
 1. **Pistas.** O cenário aparece inteiro, na proporção original; no celular o jogador arrasta para os lados (há um minimapa embaixo). Os alfinetes dourados, com rótulo do que fazer, abrem as pistas (conversa, lupa, exame, prontuários, gráfico). O quadro **Próximo passo** diz sempre onde continuar, de graça.
 2. **Laudo.** Toda pista termina com uma pergunta de múltipla escolha sobre o que ela significa. É obrigatória: a investigação não avança com laudo pendente.
-3. **Análise e quadro.** A Dra. Helena mostra o mecanismo em animação; depois o jogador monta a sequência no quadro de evidências.
+3. **Análise e quadro.** A Dra. Vanessa Paulino mostra o mecanismo em animação; depois o jogador monta a sequência no quadro de evidências.
 4. **Veredito.** Uma pergunta final com quatro conclusões possíveis.
 
 Depois dos três casos libera a **rodada relâmpago**: 45 segundos de verdadeiro ou falso. O relatório de cada caso mostra a nota (S, A, B, C ou D), o extrato de pontos, os laudos errados com a resposta certa e os limites científicos.

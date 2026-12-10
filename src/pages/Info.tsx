@@ -20,7 +20,7 @@ export function HowToPlay() {
   const steps = [
     { title: 'Explore o cenário', text: 'Arraste o cenário para os lados e toque nos alfinetes dourados. Perdido? O quadro “Próximo passo”, logo abaixo do cenário, mostra onde continuar, de graça.' },
     { title: 'Responda o laudo', text: 'Toda pista termina com uma pergunta. Acertou de primeira? Ganha pontos e aumenta o combo. Errou? Perde pontos e o combo zera.' },
-    { title: 'Assista à análise', text: 'Com todas as pistas, a Dra. Helena mostra o mecanismo imunológico em uma animação.' },
+    { title: 'Assista à análise', text: 'Com todas as pistas, a Dra. Vanessa mostra o mecanismo imunológico em uma animação.' },
     { title: 'Monte o quadro', text: 'Organize os cartões na ordem dos acontecimentos. Cada conferência errada custa pontos.' },
     { title: 'Dê o veredito', text: 'Escolha a conclusão que explica o caso. É a pergunta que mais vale e mais pune.' },
     { title: 'Rodada relâmpago', text: `Depois dos três casos: ${BLITZ_SECONDS} segundos de verdadeiro ou falso para somar pontos extras.` },
@@ -29,7 +29,7 @@ export function HowToPlay() {
   return (
     <div className="page">
       <Header title="Como jogar" />
-      <p className="text-lg leading-snug text-papel/85">Você é investigador do Departamento de Investigação Imunológica. Três casos, liberados em sequência, ao lado da Dra. Helena.</p>
+      <p className="text-lg leading-snug text-papel/85">Você é investigador do Departamento de Investigação Imunológica. Três casos, liberados em sequência, ao lado da Dra. Vanessa.</p>
       <ol className="flex flex-col gap-2">
         {steps.map((s, i) => (
           <li key={s.title} className="mesa flex gap-3 p-3">

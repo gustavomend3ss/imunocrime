@@ -6,7 +6,7 @@ Os roteiros dizem: "os casos são fictícios e devem ser revisados pela equipe d
 - [ ] **3 vereditos** (campo `verdict` de cada caso): conferir a conclusão certa e as três conclusões falsas.
 - [ ] **20 afirmações da rodada relâmpago** (`src/data/blitz.ts`): conferir se cada verdadeiro/falso está correto. Atenção às que generalizam (por exemplo, "uma vacina estimula resposta adaptativa com anticorpos específicos").
 - [ ] **Diagramas do pack** (pele com carrapato, inflamação, hipersensibilidade tipo I, memória imunológica, vacina Bm86): o README do pack avisa que são esquemáticos. Conferir em especial se o esquema Bm86 mostra o alvo no **intestino do carrapato**.
-- [ ] **Prontuários do Caso 003:** o roteiro não informa a exposição anterior de Fortuna; o jogo exibe "Não informada".
+- [ ] **Prontuários do Caso 003:** o roteiro não informa a exposição anterior de Vic (a antiga Fortuna); o jogo exibe "Não informada".
 - [ ] **Cartões do quadro:** algumas imagens são ilustrativas (o eosinófilo representa "reconhecimento inato"). Confirmar se a escolha é adequada.
 - [ ] **Animações didáticas:** modelos simplificados (indicado na tela). Verificar a degranulação (tipo I) e o trajeto da vacina Bm86.
 - [ ] **Autoria e licenças:** confirmar a licença dos efeitos sonoros e das imagens geradas (ver créditos no jogo).

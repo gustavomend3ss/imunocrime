@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.get_by_role("button", name="Começar a investigação").click(); pg.wait_for_timeout(900)
 
     # 1) lupa: o que acontece depois de achar o parasito?
-    pg.get_by_role("button", name="Examinar o pelo de Bento com a lupa").tap(); pg.wait_for_timeout(500)
+    pg.get_by_role("button", name="Examinar o pelo de Sâmara com a lupa").tap(); pg.wait_for_timeout(500)
     app = pg.locator("[role=dialog] [role=application]")
     box = app.bounding_box()
     out["lupa_antes"] = app.count()

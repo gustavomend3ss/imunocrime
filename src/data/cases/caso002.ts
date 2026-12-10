@@ -9,16 +9,16 @@ export const caso002: CaseData = {
   difficulty: 'media',
   difficultyLabel: 'Média',
   theme: 'Hipersensibilidade',
-  patient: 'Luna, cadela',
+  patient: 'Lívia, cadela',
   location: 'Clínica Veterinária',
   parMs: 6 * 60_000,
   cover: A.animals.luna,
   synopsis:
-    'Luna apresenta coceira intensa, vermelhidão, perda de pelos e lesões lombares, embora poucas pulgas sejam encontradas no exame. O jogador precisa explicar a aparente desproporção.',
+    'Lívia apresenta coceira intensa, vermelhidão, perda de pelos e lesões lombares, embora poucas pulgas sejam encontradas no exame. O jogador precisa explicar a aparente desproporção.',
   intro: [
     {
       speaker: 'helena',
-      text: 'O número de parasitos não explica tudo. Luna está se coçando muito e encontramos poucas pulgas. Investigue o histórico e descubra se a resposta imunológica participa dos sintomas.',
+      text: 'O número de parasitos não explica tudo. Lívia está se coçando muito e encontramos poucas pulgas. Investigue o histórico e descubra se a resposta imunológica participa dos sintomas.',
     },
     {
       speaker: 'tutora',
@@ -34,9 +34,9 @@ export const caso002: CaseData = {
       ratio: 2.25,
       ambience: 'laboratorio',
       sprites: [
-        { id: 'prontuario', image: A.objects.prontuario, alt: 'Prontuário de Luna', left: 13, bottom: 44, height: 24, z: 1 },
-        { id: 'luna', image: A.animals.luna, alt: 'Luna, cadela com coceira', left: 41, bottom: 32, height: 48, z: 2 },
-        { id: 'tutora', image: A.characters.tutora, alt: 'Tutora de Luna', left: 66, bottom: 3, height: 84, z: 3 },
+        { id: 'prontuario', image: A.objects.prontuario, alt: 'Prontuário de Lívia', left: 13, bottom: 44, height: 24, z: 1 },
+        { id: 'luna', image: A.animals.luna, alt: 'Lívia, cadela com coceira', left: 41, bottom: 32, height: 48, z: 2 },
+        { id: 'tutora', image: A.characters.tutora, alt: 'Any, tutora de Lívia', left: 66, bottom: 3, height: 84, z: 3 },
       ],
     },
   ],
@@ -52,13 +52,13 @@ export const caso002: CaseData = {
         kind: 'lens',
         marker: A.evidence.pulga,
         image: A.animals.luna,
-        imageAlt: 'Pelo de Luna visto de perto',
+        imageAlt: 'Pelo de Lívia visto de perto',
         target: { x: 40, y: 62, r: 10 },
-        instruction: 'Arraste a lupa pelo pelo de Luna até encontrar a pulga.',
+        instruction: 'Arraste a lupa pelo pelo de Lívia até encontrar a pulga.',
       },
-      hotspots: [{ sceneId: 'clinica', on: 'luna', x: 52, y: 34, label: 'Examinar o pelo de Luna com a lupa', icon: 'lupa' }],
+      hotspots: [{ sceneId: 'clinica', on: 'luna', x: 52, y: 34, label: 'Examinar o pelo de Lívia com a lupa', icon: 'lupa' }],
       laudo: {
-        prompt: 'Encontrar poucas pulgas em Luna mostra que…',
+        prompt: 'Encontrar poucas pulgas em Lívia mostra que…',
         options: [
           'a alergia só pode ser leve, porque há poucas pulgas.',
           'houve contato com o parasito, mas isso não mede a intensidade da alergia.',
@@ -87,9 +87,9 @@ export const caso002: CaseData = {
     {
       id: 'E03',
       title: 'Exposição anterior',
-      text: 'Luna teve contato anterior com pulgas; isso fornece uma pista sobre possível sensibilização.',
+      text: 'Lívia teve contato anterior com pulgas; isso fornece uma pista sobre possível sensibilização.',
       image: A.objects.prontuario,
-      imageAlt: 'Prontuário com o histórico de Luna',
+      imageAlt: 'Prontuário com o histórico de Lívia',
       requires: [],
       interaction: {
         kind: 'talk',
@@ -98,12 +98,12 @@ export const caso002: CaseData = {
         archiveLabel: 'Arquivar histórico',
       },
       hotspots: [
-        { sceneId: 'clinica', on: 'tutora', x: 50, y: 28, label: 'Ouvir a tutora', icon: 'fala' },
+        { sceneId: 'clinica', on: 'tutora', x: 50, y: 28, label: 'Ouvir Any, a tutora', icon: 'fala' },
         { sceneId: 'clinica', on: 'prontuario', x: 50, y: 50, label: 'Consultar o histórico', icon: 'documento' },
       ],
       laudo: {
-        prompt: 'Por que o histórico de pulgas de Luna é importante?',
-        options: ['Prova que Luna está protegida contra pulgas.', 'Não tem relação com a reação atual.', 'Indica possível sensibilização anterior aos antígenos da pulga.'],
+        prompt: 'Por que o histórico de pulgas de Lívia é importante?',
+        options: ['Prova que Lívia está protegida contra pulgas.', 'Não tem relação com a reação atual.', 'Indica possível sensibilização anterior aos antígenos da pulga.'],
         answer: 2,
         explain: 'O contato anterior pode ter sensibilizado o organismo. Em uma nova exposição, a resposta pode ser mais intensa.',
       },
@@ -168,7 +168,7 @@ export const caso002: CaseData = {
     lines: [
       {
         speaker: 'helena',
-        text: 'A pista não é apenas quantas pulgas existem. É como o sistema imunológico de Luna reconhece os antígenos após exposições anteriores. Vamos observar um mecanismo de hipersensibilidade imediata.',
+        text: 'A pista não é apenas quantas pulgas existem. É como o sistema imunológico de Lívia reconhece os antígenos após exposições anteriores. Vamos observar um mecanismo de hipersensibilidade imediata.',
       },
     ],
     animation: 'degranulacao',
@@ -188,12 +188,12 @@ export const caso002: CaseData = {
     hints: ['O histórico de exposição anterior vem antes da nova picada.', 'O mastócito libera mediadores depois da ativação, e não antes.'],
   },
   verdict: {
-    prompt: 'Por que Luna tem sintomas intensos mesmo com poucas pulgas?',
+    prompt: 'Por que Lívia tem sintomas intensos mesmo com poucas pulgas?',
     options: [
       'Porque a quantidade de pulgas determina sozinha a intensidade dos sintomas.',
-      'Porque a pele de Luna não tem barreira física.',
+      'Porque a pele de Lívia não tem barreira física.',
       'Porque ela está sensibilizada: antígenos da saliva ativam mastócitos com IgE, que liberam mediadores inflamatórios.',
-      'Porque Luna recebeu uma vacina que causa coceira.',
+      'Porque Lívia recebeu uma vacina que causa coceira.',
     ],
     answer: 2,
     explain: 'Num animal sensibilizado, poucos antígenos bastam para ativar mastócitos com IgE. Os mediadores liberados contribuem para coceira e inflamação intensas.',

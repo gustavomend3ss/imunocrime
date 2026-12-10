@@ -75,7 +75,7 @@ export const Panorama = forwardRef<PanoramaHandle, Props>(function Panorama({ sc
   );
 
   /**
-   * Posições finais dos alfinetes: alfinetes muito próximos (ex.: dois pontos na Luna) são
+   * Posições finais dos alfinetes: alfinetes muito próximos (ex.: dois pontos na Lívia) são
    * afastados na horizontal para que as áreas de toque nunca se sobreponham.
    */
   const placed = useMemo(() => {

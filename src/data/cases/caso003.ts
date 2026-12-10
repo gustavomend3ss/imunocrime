@@ -10,7 +10,7 @@ export const caso003: CaseData = {
   difficulty: 'dificil',
   difficultyLabel: 'Difícil',
   theme: 'Imunidade induzida e vacinas',
-  patient: 'Aurora, Estrela e Fortuna, bovinos',
+  patient: 'Kaily, Kau e Vic, bovinas',
   location: 'Fazenda Horizonte',
   parMs: 8 * 60_000,
   cover: A.animals.fortuna,
@@ -35,11 +35,11 @@ export const caso003: CaseData = {
       ratio: 2.36,
       ambience: 'rural',
       sprites: [
-        { id: 'aurora', image: A.animals.aurora, alt: 'Aurora', left: 1, bottom: 6, height: 47, z: 1 },
-        { id: 'estrela', image: A.animals.estrela, alt: 'Estrela', left: 28, bottom: 3, height: 50, z: 2 },
-        { id: 'fortuna', image: A.animals.fortuna, alt: 'Fortuna', left: 57, bottom: 7, height: 47, z: 1 },
+        { id: 'aurora', image: A.animals.aurora, alt: 'Vaca Kaily', left: 1, bottom: 6, height: 47, z: 1 },
+        { id: 'estrela', image: A.animals.estrela, alt: 'Vaca Kau', left: 28, bottom: 3, height: 50, z: 2 },
+        { id: 'fortuna', image: A.animals.fortuna, alt: 'Vaca Vic', left: 57, bottom: 7, height: 47, z: 1 },
         { id: 'relatorio', image: A.objects.relatorio, alt: 'Relatório de infestação', left: 81, bottom: 30, height: 24, z: 3 },
-        { id: 'carteira', image: A.objects.carteira, alt: 'Carteira de vacinação de Fortuna', left: 86, bottom: 5, height: 20, z: 3 },
+        { id: 'carteira', image: A.objects.carteira, alt: 'Carteira de vacinação de Vic', left: 86, bottom: 5, height: 20, z: 3 },
       ],
     },
     {
@@ -69,7 +69,7 @@ export const caso003: CaseData = {
         animals: [
           {
             id: 'aurora',
-            name: 'Aurora',
+            name: 'Kaily',
             image: A.animals.aurora,
             fields: [
               { label: 'Espécie', value: 'Bovino' },
@@ -79,7 +79,7 @@ export const caso003: CaseData = {
           },
           {
             id: 'estrela',
-            name: 'Estrela',
+            name: 'Kau',
             image: A.animals.estrela,
             fields: [
               { label: 'Espécie', value: 'Bovino' },
@@ -89,7 +89,7 @@ export const caso003: CaseData = {
           },
           {
             id: 'fortuna',
-            name: 'Fortuna',
+            name: 'Vic',
             image: A.animals.fortuna,
             fields: [
               { label: 'Espécie', value: 'Bovino' },
@@ -100,19 +100,19 @@ export const caso003: CaseData = {
         ],
       },
       hotspots: [
-        { sceneId: 'curral', on: 'aurora', x: 48, y: 40, label: 'Abrir a ficha de Aurora', icon: 'documento', tab: 'aurora' },
-        { sceneId: 'curral', on: 'estrela', x: 48, y: 40, label: 'Abrir a ficha de Estrela', icon: 'documento', tab: 'estrela' },
-        { sceneId: 'curral', on: 'fortuna', x: 48, y: 40, label: 'Abrir a ficha de Fortuna', icon: 'documento', tab: 'fortuna' },
+        { sceneId: 'curral', on: 'aurora', x: 48, y: 40, label: 'Abrir a ficha de Kaily', icon: 'documento', tab: 'aurora' },
+        { sceneId: 'curral', on: 'estrela', x: 48, y: 40, label: 'Abrir a ficha de Kau', icon: 'documento', tab: 'estrela' },
+        { sceneId: 'curral', on: 'fortuna', x: 48, y: 40, label: 'Abrir a ficha de Vic', icon: 'documento', tab: 'fortuna' },
       ],
       laudo: {
         prompt: 'Comparando as três fichas, o que está registrado?',
         options: [
           'As três vacas foram vacinadas contra carrapatos.',
-          'Só Fortuna foi vacinada; Estrela tem exposição anterior; Aurora teve pouca exposição.',
-          'Aurora foi vacinada e Fortuna nunca teve contato com carrapatos.',
+          'Só Vic foi vacinada; Kau tem exposição anterior; Kaily teve pouca exposição.',
+          'Kaily foi vacinada e Vic nunca teve contato com carrapatos.',
         ],
         answer: 1,
-        explain: 'Os históricos são diferentes: Fortuna é a única vacinada, Estrela já teve exposição e Aurora teve pouca. A exposição de Fortuna não foi informada.',
+        explain: 'Os históricos são diferentes: Vic é a única vacinada, Kau já teve exposição e Kaily teve pouca. A exposição de Vic não foi informada.',
       },
     },
     {
@@ -139,23 +139,23 @@ export const caso003: CaseData = {
     {
       id: 'E03',
       title: 'Registro de vacinação',
-      text: 'Fortuna recebeu uma vacina baseada no antígeno Bm86 no contexto fictício.',
+      text: 'Vic recebeu uma vacina baseada no antígeno Bm86 no contexto fictício.',
       image: A.objects.carteira,
-      imageAlt: 'Carteira de vacinação de Fortuna',
+      imageAlt: 'Carteira de vacinação de Vic',
       requires: ['E01'],
-      interaction: { kind: 'inspect', image: A.objects.carteira, imageAlt: 'Carteira de vacinação de Fortuna', action: 'Abrir a carteira de Fortuna' },
-      hotspots: [{ sceneId: 'curral', on: 'carteira', x: 50, y: 50, label: 'Abrir a carteira de vacinação de Fortuna', icon: 'documento' }],
+      interaction: { kind: 'inspect', image: A.objects.carteira, imageAlt: 'Carteira de vacinação de Vic', action: 'Abrir a carteira de Vic' },
+      hotspots: [{ sceneId: 'curral', on: 'carteira', x: 50, y: 50, label: 'Abrir a carteira de vacinação de Vic', icon: 'documento' }],
       laudo: {
-        prompt: 'Segundo a carteira, que vacina Fortuna recebeu?',
+        prompt: 'Segundo a carteira, que vacina Vic recebeu?',
         options: ['Um antiparasitário de contato.', 'Uma dose de IgE pronta.', 'Uma vacina baseada no antígeno Bm86.'],
         answer: 2,
-        explain: 'No contexto do jogo, Fortuna recebeu uma vacina baseada no antígeno Bm86.',
+        explain: 'No contexto do jogo, Vic recebeu uma vacina baseada no antígeno Bm86.',
       },
     },
     {
       id: 'E04',
       title: 'Relatório de infestação',
-      text: 'Aurora: 42; Estrela: 27; Fortuna: 12. São dados simulados; a diferença isolada não comprova eficácia.',
+      text: 'Kaily: 42; Kau: 27; Vic: 12. São dados simulados; a diferença isolada não comprova eficácia.',
       image: A.objects.relatorio,
       imageAlt: 'Relatório comparativo de infestação',
       requires: ['E01'],
@@ -163,16 +163,16 @@ export const caso003: CaseData = {
         kind: 'chart',
         unit: 'carrapatos',
         bars: [
-          { label: 'Aurora', value: 42, image: A.animals.aurora },
-          { label: 'Estrela', value: 27, image: A.animals.estrela },
-          { label: 'Fortuna', value: 12, image: A.animals.fortuna },
+          { label: 'Kaily', value: 42, image: A.animals.aurora },
+          { label: 'Kau', value: 27, image: A.animals.estrela },
+          { label: 'Vic', value: 12, image: A.animals.fortuna },
         ],
         note: 'Dados simulados para fins didáticos. A quantidade de carrapatos, isoladamente, não estabelece a causa das diferenças nem comprova a eficácia da vacinação.',
       },
       hotspots: [{ sceneId: 'curral', on: 'relatorio', x: 50, y: 50, label: 'Comparar o relatório de infestação', icon: 'documento' }],
       laudo: {
-        prompt: 'Aurora 42, Estrela 27, Fortuna 12 (dados simulados). O que é correto afirmar?',
-        options: ['A vacina tem eficácia de 71%.', 'A diferença, isoladamente, não comprova a eficácia da vacina.', 'Fortuna está completamente protegida.'],
+        prompt: 'Kaily 42, Kau 27, Vic 12 (dados simulados). O que é correto afirmar?',
+        options: ['A vacina tem eficácia de 71%.', 'A diferença, isoladamente, não comprova a eficácia da vacina.', 'Vic está completamente protegida.'],
         answer: 1,
         explain: 'Três números não permitem calcular eficácia nem atribuir a diferença só à vacina: outros fatores, como a exposição anterior, também variam.',
       },
@@ -257,9 +257,9 @@ export const caso003: CaseData = {
   verdict: {
     prompt: 'Qual conclusão é cientificamente adequada para a Fazenda Horizonte?',
     options: [
-      'Fortuna teve menos carrapatos, então a vacina é 100% eficaz.',
+      'Vic teve menos carrapatos, então a vacina é 100% eficaz.',
       'A vacina impede automaticamente que o carrapato pique.',
-      'A exposição anterior de Estrela garante proteção completa.',
+      'A exposição anterior de Kau garante proteção completa.',
       'A vacina Bm86 induz anticorpos que, ingeridos pelo carrapato, podem prejudicá-lo no intestino; ajuda no controle, sem proteção absoluta.',
     ],
     answer: 3,

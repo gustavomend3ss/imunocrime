@@ -601,7 +601,7 @@ export function Investigation() {
         />
       )}
 
-      <Sheet open={!!hint} onClose={() => setHint(null)} title={hint?.asking ? 'Usar uma dica científica?' : 'Dica da Dra. Helena'}>
+      <Sheet open={!!hint} onClose={() => setHint(null)} title={hint?.asking ? 'Usar uma dica científica?' : 'Dica da Dra. Vanessa'}>
         {hint?.asking ? (
           <div className="flex flex-col gap-4">
             <p>
@@ -627,7 +627,7 @@ export function Investigation() {
       </Sheet>
 
       {data.archive && (
-        <Sheet open={archiveOpen} onClose={() => setArchiveOpen(false)} title={data.archive.title} label="Arquivo da Dra. Helena" tone="papel">
+        <Sheet open={archiveOpen} onClose={() => setArchiveOpen(false)} title={data.archive.title} label="Arquivo da Dra. Vanessa" tone="papel">
           <div className="flex flex-col gap-2">
             {data.archive.entries.map((a) => (
               <div key={a.code} className="flex gap-3 rounded-[8px] bg-white/70 p-3">
